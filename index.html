@@ -309,6 +309,37 @@ a.tel{color:var(--ink);text-decoration:underline;text-decoration-color:#C9CDD3;t
 .login .go{border-radius:var(--r-sm);padding:14px;font-size:16px}
 @media (max-width:400px){h1{font-size:27px}.tile .v{font-size:26px}}
 @media (min-width:340px){.quick{grid-template-columns:repeat(4,1fr)}.quick button{font-size:12px;padding:13px 2px 11px}}
+/* ===== Sistema 2026: más claro y con menos botones ===== */
+.hdr-act{display:flex;gap:8px;align-items:center}
+.top .ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.top .ib svg{width:20px;height:20px}
+.top .plus{display:flex;align-items:center;gap:6px;height:42px}
+.top .plus svg{width:18px;height:18px}
+.hello{display:flex;flex-direction:column;gap:2px}
+.hello span{font-size:14px;color:var(--muted);font-weight:500}
+.next{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;border:0;border-radius:20px;padding:20px;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.next .nk{font-size:13px;opacity:.7;font-weight:500}
+.next .nt{font-family:var(--display);font-stretch:110%;font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.next .nn{font-size:18px;font-weight:650;margin-top:2px}
+.next .ns,.next .na{font-size:14px;opacity:.75}
+.next .ngo{margin-top:14px;background:#fff;color:#0a0a0a;border-radius:12px;padding:10px 16px;font-weight:650;font-size:15px}
+button.tile{text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ic{width:36px!important;height:36px;border-radius:10px;background:var(--fill);display:flex!important;align-items:center;justify-content:center;border:0!important;padding:0!important;flex:0 0 36px}
+.ic svg{width:19px!important;height:19px!important;stroke:var(--ink);stroke-width:1.7}
+.cnt{min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--fill);color:var(--ink);font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.cnt.urg{background:var(--ink);color:#fff}
+.chev{color:var(--muted);font-size:20px;line-height:1;margin-left:6px}
+.menu .row .r,.list .row .r.chev{flex-direction:row!important;align-items:center;gap:6px}
+.todo-list .main .t,.menu .main .t{font-weight:600}
+.allok{padding:14px 16px;border-radius:14px;background:var(--ok-bg);color:var(--ok);font-weight:600;font-size:15px}
+h2.cap{font-size:13px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;padding-left:4px}
+a.row{text-decoration:none;color:inherit}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.act{display:flex;flex-direction:column;gap:10px;align-items:flex-start;text-align:left;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-decoration:none;color:var(--ink);font:inherit}
+.act .aic{width:40px;height:40px;border-radius:12px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+.act .aic svg{width:21px;height:21px;stroke:#fff;stroke-width:1.8}
+.act b{display:block;font-size:16px}
+.act small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 </style>
 </head>
 <body>
@@ -316,7 +347,7 @@ a.tel{color:var(--ink);text-decoration:underline;text-decoration-color:#C9CDD3;t
 <div class="app" id="appwrap">
   <header class="top">
     <div class="brand"><b>Auto<span>Luxuries</span></b><small>Auto Detailing</small></div>
-    <button class="plus" data-act="newCita" type="button">+ Cita</button>
+    <div class="hdr-act"><button class="ib" data-act="go" data-id="buscar" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="plus" data-act="acciones" type="button" aria-label="Crear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button></div>
   </header>
   <main id="view"></main>
 </div>
@@ -568,7 +599,7 @@ const I={
  user:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/></svg>'
 };
 const TABS=[["inicio","Inicio","home"],["citas","Citas","cal"],["clientes","Clientes","users"],["cobros","Cobros","cash"],["mas","Más","more"]];
-const SUBVIEWS={verificaciones:"mas",solicitudes:"inicio",estimaciones:"mas",membresias:"mas",servicios:"mas",ajustes:"mas",volver:"inicio",finanzas:"mas",guia:"mas",campanas:"mas",campana:"mas"};
+const SUBVIEWS={buscar:"inicio",verificaciones:"mas",solicitudes:"inicio",estimaciones:"mas",membresias:"mas",servicios:"mas",ajustes:"mas",volver:"inicio",finanzas:"mas",guia:"mas",campanas:"mas",campana:"mas"};
 
 function route(){const h=(location.hash||"").replace("#","");return h||"inicio"}
 function go(v){if(location.hash!=="#"+v)location.hash=v;else render();window.scrollTo(0,0)}
@@ -578,7 +609,7 @@ window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0)});
 function render(){
   const v=route(); const tab=SUBVIEWS[v]||v;
   $("#tabs").innerHTML=TABS.map(([k,l,i])=>'<button type="button" data-act="go" data-id="'+k+'" class="'+(tab===k?"on":"")+'">'+I[i]+'<span>'+l+'</span></button>').join("");
-  const views={verificaciones:vVerificaciones,solicitudes:vSolicitudes,inicio:vInicio,citas:vCitas,clientes:vClientes,cobros:vCobros,mas:vMas,estimaciones:vEstimaciones,membresias:vMembresias,servicios:vServicios,ajustes:vAjustes,volver:vVolver,finanzas:vFinanzas,guia:vGuia,campanas:vCampanas,campana:vCampana};
+  const views={buscar:vBuscar,verificaciones:vVerificaciones,solicitudes:vSolicitudes,inicio:vInicio,citas:vCitas,clientes:vClientes,cobros:vCobros,mas:vMas,estimaciones:vEstimaciones,membresias:vMembresias,servicios:vServicios,ajustes:vAjustes,volver:vVolver,finanzas:vFinanzas,guia:vGuia,campanas:vCampanas,campana:vCampana};
   let banner="";
   if(mode==="lento")banner='<div class="banner">Sin conexión por ahora. Puedes seguir trabajando: lo que guardes se sube solo cuando vuelva la señal.</div>';
   else if(mode==="permiso")banner='<div class="banner">Firebase no da permiso para ver tus datos. Revisa que las reglas de Firestore estén publicadas con tu correo. Entraste como: '+esc((auth.currentUser&&auth.currentUser.email)||"?")+'<br><small>'+esc(ultimoError)+'</small></div>';
@@ -594,6 +625,24 @@ function citaRow(c,showDate){
   return '<button type="button" class="row" data-act="verCita" data-id="'+c.id+'"><div class="when"><b>'+(showDate?esc(fDate(c.fecha,{day:"numeric"})):esc((fHora(c.hora)||"—").split(" ")[0]))+'</b><span>'+(showDate?esc(fDate(c.fecha,{month:"short"})):esc((fHora(c.hora)||"").split(" ")[1]||""))+'</span></div><div class="main"><span class="t">'+esc(cliNombre(c.clienteId))+'</span><span class="s">'+esc(c.servicio||"Servicio")+(c.vehiculo?" · "+esc(c.vehiculo):"")+(showDate&&c.hora?" · "+esc(fHora(c.hora)):"")+'</span></div><div class="r"><b>'+(c.usaMembresia?"Membresía":money(c.precio))+'</b>'+est+'</div></button>';
 }
 
+// pendientes del día, juntos en una sola tarjeta
+function tareas(){const t=today(),man=addDays(t,1),T=[];
+  const add=(k,ic,txt,list,extra)=>{if(list.length)T.push(Object.assign({k,ic,t:txt,n:list.length,list},extra||{}))};
+  add("sol","cal","Solicitudes nuevas",S.solicitudes.filter(x=>x.estado==="nueva"),{go:"solicitudes",urg:true});
+  add("ver","star","Planes de trabajo por revisar",S.verificaciones.filter(x=>x.estado==="nueva"||(x.estado==="verificado"&&x.reverificarEl&&x.reverificarEl<=addDays(t,14))),{go:"verificaciones"});
+  add("rec","cal","Recordar citas de mañana",S.citas.filter(c=>c.estado==="programada"&&c.fecha===man&&!c.recordadoEn).sort((a,b)=>(a.hora||"").localeCompare(b.hora||"")),{nota:'Abre la cita y toca "Recordatorio".'});
+  add("dep","cash","Depósitos por recibir",S.citas.filter(c=>c.estado==="programada"&&c.depositoPedido&&c.fecha>=t&&!depositoDe(c).length).sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")),{urg:true});
+  add("pag","cash","Por cobrar",S.citas.filter(c=>saldoCita(c)>0).sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")),{nota:"Abre la cita para mandar el mensaje de cobro."});
+  add("res","star","Pedir reseña",S.citas.filter(c=>c.estado==="completada"&&!c.resenaPedida&&c.fecha&&c.fecha>=addDays(t,-7)&&c.fecha<=t).sort((a,b)=>b.fecha.localeCompare(a.fecha)),{nota:'Abre la cita y toca "Pedir reseña".'});
+  add("mem","star","Membresías por renovar",S.membresias.filter(m=>m.estado==="activa"&&m.proxCobro&&m.proxCobro<=addDays(t,7)),{row:memRow});
+  add("vol","users","Clientes para volver",clientesVolver(),{go:"volver"});
+  add("est","doc","Cotizaciones abiertas",S.estimaciones.filter(e=>e.estado==="enviada"||e.estado==="borrador"),{go:"estimaciones"});
+  return T}
+function verTarea(k){const x=tareas().find(y=>y.k===k);if(!x)return;if(x.go){closeSheet();go(x.go);return}
+  openSheet(x.t,'<div class="list">'+x.list.map(c=>x.row?x.row(c):citaRow(c,true)).join("")+'</div>'+(x.nota?'<p class="note" style="margin-top:10px">'+esc(x.nota)+'</p>':""))}
+function proximaCita(){const t=today(),ahora=new Date(),hm=String(ahora.getHours()).padStart(2,"0")+":"+String(ahora.getMinutes()).padStart(2,"0");
+  return S.citas.filter(c=>c.estado==="programada"&&(c.fecha>t||(c.fecha===t&&(!c.hora||c.hora>=addMin(hm,-90))))).sort((a,b)=>(a.fecha+(a.hora||"")).localeCompare(b.fecha+(b.hora||"")))[0]}
+function addMin(hm,m){const [h,mi]=hm.split(":").map(Number);const x=Math.max(0,h*60+mi+m);return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0")}
 function vInicio(){
   const t=today(), mk=mesKey(t);
   const hoy=S.citas.filter(c=>c.fecha===t&&c.estado!=="cancelada").sort((a,b)=>(a.hora||"").localeCompare(b.hora||""));
@@ -601,32 +650,35 @@ function vInicio(){
   const prox=S.citas.filter(c=>c.fecha>t&&c.fecha<=semFin&&c.estado==="programada").sort((a,b)=>(a.fecha+(a.hora||"")).localeCompare(b.fecha+(b.hora||"")));
   const ingresos=S.pagos.filter(p=>mesKey(p.fecha)===mk).reduce((a,p)=>a+num(p.monto),0);
   const porCobrar=S.citas.reduce((a,c)=>a+saldoCita(c),0);
-  const renov=S.membresias.filter(m=>m.estado==="activa"&&m.proxCobro&&m.proxCobro<=addDays(t,7)).sort((a,b)=>a.proxCobro.localeCompare(b.proxCobro));
-  const estAb=S.estimaciones.filter(e=>e.estado==="enviada"||e.estado==="borrador").length;
-  let h=bannerTimer()+'<div class="section"><h1>'+esc(fDate(t,{weekday:"long",day:"numeric",month:"long"}).replace(/^./,m=>m.toUpperCase()))+'</h1></div>';
-  const nuevas=S.solicitudes.filter(x=>x.estado==="nueva").sort((a,b)=>(b.creado||0)-(a.creado||0));
-  const vNuevas=S.verificaciones.filter(x=>x.estado==="nueva"), vVence=S.verificaciones.filter(x=>x.estado==="verificado"&&x.reverificarEl&&x.reverificarEl<=addDays(t,14));
-  if(vNuevas.length||vVence.length)h+='<div class="section"><h2>Planes de trabajo <button type="button" class="lnk" data-act="go" data-id="verificaciones">Ver</button></h2><div class="list">'+vNuevas.map(verRow).join("")+vVence.map(verRow).join("")+'</div></div>';
-  if(nuevas.length)h+='<div class="section"><h2>Solicitudes nuevas <span class="pill p-bad">'+nuevas.length+'</span><button type="button" class="lnk" data-act="go" data-id="solicitudes">Ver todas</button></h2><div class="list">'+nuevas.slice(0,5).map(solRow).join("")+'</div></div>';
-  h+='<div class="tiles"><div class="tile gold"><span class="k">Cobrado este mes</span><span class="v">'+money(ingresos)+'</span></div><div class="tile"><span class="k">Por cobrar</span><span class="v" style="color:'+(porCobrar>0?"var(--warn)":"inherit")+'">'+money(porCobrar)+'</span></div><div class="tile"><span class="k">Citas hoy</span><span class="v">'+hoy.length+'</span></div><div class="tile"><span class="k">Próximos 7 días</span><span class="v">'+prox.length+'</span></div></div>';
-  h+='<div class="quick"><button type="button" data-act="newCita">'+I.cal+'Cita</button><button type="button" data-act="newCliente">'+I.user+'Cliente</button><button type="button" data-act="newEst">'+I.doc+'Cotización</button><button type="button" data-act="newPago">'+I.cash+'Pago</button></div>';
-  h+='<div class="section"><h2>Hoy <button type="button" class="lnk" data-act="go" data-id="citas">Ver citas</button></h2>'+(hoy.length?'<div class="list">'+hoy.map(c=>citaRow(c,false)).join("")+'</div>':'<div class="empty">No tienes citas hoy.<button type="button" class="btn sm pri" data-act="newCita">Agendar una cita</button></div>')+'</div>';
-  if(prox.length)h+='<div class="section"><h2>Esta semana</h2><div class="list">'+prox.slice(0,6).map(c=>citaRow(c,true)).join("")+'</div></div>';
-  const deben=S.citas.filter(c=>saldoCita(c)>0);
-  if(deben.length)h+='<div class="section"><h2>Pendientes de pago <button type="button" class="lnk" data-act="go" data-id="cobros">Cobros</button></h2><div class="list">'+deben.slice(0,5).map(c=>citaRow(c,true)).join("")+'</div></div>';
-  const man=addDays(t,1),porRec=S.citas.filter(c=>c.estado==="programada"&&c.fecha===man&&!c.recordadoEn).sort((a,b)=>(a.hora||"").localeCompare(b.hora||""));
-  if(porRec.length)h+='<div class="section"><h2>Recordar para mañana <span class="pill p-warn">'+porRec.length+'</span></h2><div class="list">'+porRec.map(c=>citaRow(c,false)).join("")+'</div><p class="note">Toca la cita y usa "🔔 Recordatorio" para avisarle al cliente.</p></div>';
-  const depPend=S.citas.filter(c=>c.estado==="programada"&&c.depositoPedido&&c.fecha>=t&&!depositoDe(c).length).sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||""));
-  if(depPend.length)h+='<div class="section"><h2>Depósitos pendientes <span class="pill p-warn">'+depPend.length+'</span></h2><div class="list">'+depPend.map(c=>citaRow(c,true)).join("")+'</div></div>';
-  const sinRes=S.citas.filter(c=>c.estado==="completada"&&!c.resenaPedida&&c.fecha&&c.fecha>=addDays(t,-7)&&c.fecha<=t).sort((a,b)=>b.fecha.localeCompare(a.fecha));
-  if(sinRes.length)h+='<div class="section"><h2>Pedir reseña</h2><div class="list">'+sinRes.slice(0,5).map(c=>citaRow(c,true)).join("")+'</div><p class="note">Toca la cita y usa "Pedir reseña" para mandar tu enlace de Google.</p></div>';
-  const volv=clientesVolver();
-  if(volv.length)h+='<div class="section"><h2>Clientes para volver <span class="pill p-warn">'+volv.length+'</span><button type="button" class="lnk" data-act="go" data-id="volver">Ver todos</button></h2><div class="list">'+volv.slice(0,4).map(volverRow).join("")+'</div></div>';
-  if(renov.length)h+='<div class="section"><h2>Membresías por renovar</h2><div class="list">'+renov.map(memRow).join("")+'</div></div>';
-  if(estAb)h+='<div class="section"><h2>Cotizaciones abiertas <button type="button" class="lnk" data-act="go" data-id="estimaciones">Ver '+estAb+'</button></h2></div>';
+  const hr=new Date().getHours(),saludo=hr<12?"Buenos días":hr<19?"Buenas tardes":"Buenas noches";
+  let h=bannerTimer()+'<div class="hello"><span>'+esc(fDate(t,{weekday:"long",day:"numeric",month:"long"}).replace(/^./,m=>m.toUpperCase()))+'</span><h1>'+saludo+'</h1></div>';
+  const nx=proximaCita();
+  if(nx){const cli=byId("clientes",nx.clienteId)||{};const esHoy=nx.fecha===t;
+    h+='<button type="button" class="next" data-act="verCita" data-id="'+nx.id+'"><span class="nk">'+(esHoy?"Tu próxima cita · hoy":"Tu próxima cita · "+esc(fDate(nx.fecha,{weekday:"long",day:"numeric",month:"short"})))+'</span><span class="nt">'+esc(fHora(nx.hora)||"Sin hora")+'</span><span class="nn">'+esc(cli.nombre||"Cliente")+'</span><span class="ns">'+esc(nx.servicio||"Servicio")+(nx.vehiculo?" · "+esc(nx.vehiculo):"")+'</span>'+(nx.direccion?'<span class="na">'+esc(nx.direccion)+'</span>':"")+'<span class="ngo">Abrir cita ›</span></button>'}
+  h+='<div class="tiles"><button type="button" class="tile" data-act="go" data-id="cobros"><span class="k">Cobrado este mes</span><span class="v">'+money(ingresos)+'</span></button><button type="button" class="tile" data-act="go" data-id="cobros"><span class="k">Por cobrar</span><span class="v" style="color:'+(porCobrar>0?"var(--warn)":"inherit")+'">'+money(porCobrar)+'</span></button></div>';
+  const T=tareas();
+  if(T.length)h+='<div class="section"><h2>Para hacer</h2><div class="menu todo-list">'+T.map(x=>'<button type="button" class="row" data-act="tarea" data-id="'+x.k+'"><div class="when ic">'+I[x.ic]+'</div><div class="main"><span class="t">'+esc(x.t)+'</span></div><div class="r"><span class="cnt'+(x.urg?" urg":"")+'">'+x.n+'</span><span class="chev">›</span></div></button>').join("")+'</div></div>';
+  else if(S.citas.length)h+='<div class="allok">Todo al día. No tienes pendientes.</div>';
+  h+='<div class="section"><h2>Hoy <button type="button" class="lnk" data-act="go" data-id="citas">Agenda</button></h2>'+(hoy.length?'<div class="list">'+hoy.map(c=>citaRow(c,false)).join("")+'</div>':'<div class="empty">No tienes citas hoy.<button type="button" class="btn sm pri" data-act="newCita">Agendar una cita</button></div>')+'</div>';
+  if(prox.length)h+='<div class="section"><h2>Esta semana</h2><div class="list">'+prox.slice(0,5).map(c=>citaRow(c,true)).join("")+'</div>'+(prox.length>5?'<button type="button" class="btn" data-act="go" data-id="citas">Ver las '+prox.length+' citas</button>':"")+'</div>';
   if(!S.clientes.length&&!S.citas.length&&mode!=="cargando")h+='<div class="empty"><b style="color:var(--ink)">Para empezar</b>1. Agrega tus servicios y precios.<br>2. Registra tus clientes.<br>3. Agenda tus citas y registra los pagos.<div class="btns"><button type="button" class="btn sm pri" data-act="go" data-id="servicios">Servicios y precios</button><button type="button" class="btn sm" data-act="newCliente">Nuevo cliente</button></div></div>';
   return h;
 }
+// buscador para todo: clientes, citas y cotizaciones
+function vBuscar(){const q=buscar.trim().toLowerCase();
+  let h='<div class="section"><h1>Buscar</h1><input class="search" id="buscar" type="search" placeholder="Nombre, teléfono, vehículo o servicio" value="'+esc(buscar)+'" autofocus></div>';
+  if(q.length<2)return h+'<p class="note">Escribe al menos 2 letras. Busco en tus clientes, citas y cotizaciones.</p>';
+  const has=(...xs)=>xs.join(" ").toLowerCase().includes(q);
+  const cl=S.clientes.filter(c=>has(c.nombre,c.telefono,c.email,c.direccion,(c.vehiculos||[]).map(v=>v.desc).join(" "))).slice(0,8);
+  const ci=S.citas.filter(c=>has(cliNombre(c.clienteId),c.servicio,c.vehiculo,c.direccion,c.fecha)).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")).slice(0,8);
+  const es=S.estimaciones.filter(e=>has(e.numero,cliNombre(e.clienteId),e.vehiculo)).slice(0,5);
+  if(!cl.length&&!ci.length&&!es.length)return h+'<div class="empty">No encontré nada con “'+esc(buscar)+'”.</div>';
+  if(cl.length)h+='<div class="section"><h2>Clientes</h2><div class="list">'+cl.map(c=>'<button type="button" class="row" data-act="verCliente" data-id="'+c.id+'"><div class="main"><span class="t">'+esc(c.nombre)+'</span><span class="s">'+esc(c.telefono||"")+((c.vehiculos||[])[0]?" · "+esc(c.vehiculos[0].desc):"")+'</span></div><div class="r chev">›</div></button>').join("")+'</div></div>';
+  if(ci.length)h+='<div class="section"><h2>Citas</h2><div class="list">'+ci.map(c=>citaRow(c,true)).join("")+'</div></div>';
+  if(es.length)h+='<div class="section"><h2>Cotizaciones</h2><div class="list">'+es.map(e=>'<button type="button" class="row" data-act="verEst" data-id="'+e.id+'"><div class="main"><span class="t">'+esc(e.numero||"")+' · '+esc(cliNombre(e.clienteId))+'</span><span class="s">'+esc(fDate(e.fecha))+(e.vehiculo?" · "+esc(e.vehiculo):"")+'</span></div><div class="r"><b>'+money(estTotal(e))+'</b></div></button>').join("")+'</div></div>';
+  return h}
+function acciones(){const b=(act,ic,t,s,href)=>(href?'<a class="act" href="'+href+'">':'<button type="button" class="act" data-act="'+act+'">')+'<span class="aic">'+I[ic]+'</span><span><b>'+t+'</b><small>'+s+'</small></span>'+(href?'</a>':'</button>');
+  openSheet("Crear",'<div class="acts">'+b("newCita","cal","Cita","Agendar un servicio")+b("newCliente","user","Cliente","Guardar un cliente nuevo")+b("newPago","cash","Pago","Registrar un cobro")+b("","doc","Cotización","Revisar el auto y dar precio","cotizador/")+'</div>')}
 
 function vCitas(){
   const t=today();
@@ -674,9 +726,20 @@ function vCobros(){
 function vMas(){
   const abiertas=S.estimaciones.filter(e=>e.estado==="borrador"||e.estado==="enviada").length;
   const act=S.membresias.filter(m=>m.estado==="activa").length;
-  const item=(v,ic,t,s)=>'<button type="button" class="row" data-act="go" data-id="'+v+'"><div class="when" style="border:0;width:30px;padding:0">'+I[ic].replace("<svg",'<svg style="width:22px;height:22px;stroke:var(--gold-ink)"')+'</div><div class="main"><span class="t">'+t+'</span><span class="s">'+s+'</span></div><div class="r">›</div></button>';
-  return '<div class="section"><h1>Más</h1></div><div class="menu">'+item("solicitudes","cal","Solicitudes de clientes",S.solicitudes.filter(x=>x.estado==="nueva").length+" nueva"+(S.solicitudes.filter(x=>x.estado==="nueva").length===1?"":"s")+" · desde tu sitio web")+item("verificaciones","star","Planes de trabajo (verificación)",S.verificaciones.filter(x=>x.estado==="nueva").length+" por revisar · "+S.verificaciones.filter(x=>x.estado==="verificado").length+" verificados")+'<a class="row" href="numeros/" style="text-decoration:none;color:inherit"><div class="when" style="border:0;width:30px;padding:0">'+I.cash.replace("<svg",'<svg style="width:22px;height:22px;stroke:var(--gold-ink)"')+'</div><div class="main"><span class="t">AutoLuxuries Números ↗</span><span class="s">Tu app de ganancias, impuestos y consejos</span></div></a>'+'<a class="row" href="cotizador/" style="text-decoration:none;color:inherit"><div class="when" style="border:0;width:30px;padding:0">'+I.doc.replace("<svg",'<svg style="width:22px;height:22px;stroke:var(--gold-ink)"')+'</div><div class="main"><span class="t">AL Cotizador ↗</span><span class="s">Revisa el auto, toma fotos y da precios con ganancia real</span></div></a>'+item("campanas","users","Campañas a clientes",S.campanas.length?S.campanas.length+" campaña"+(S.campanas.length>1?"s":""):"Promociones por mensaje a tus clientes")+item("finanzas","cash","Gastos y ganancias",(()=>{const mk=mesKey(today());const g=S.pagos.filter(p=>mesKey(p.fecha)===mk).reduce((a,p)=>a+num(p.monto),0)-S.gastos.filter(x=>mesKey(x.fecha)===mk).reduce((a,x)=>a+num(x.monto),0);return "Ganancia este mes "+money(g)+" · gastos y millas"})())+item("volver","users","Clientes para volver",clientesVolver().length+" por avisar")+item("estimaciones","doc","Cotizaciones",abiertas+" abierta"+(abiertas===1?"":"s"))+item("membresias","star","Membresías",act+" activa"+(act===1?"":"s"))+item("guia","doc","Guía de servicios","Qué incluye cada uno y cuándo cobrar extra")+item("servicios","cash","Servicios y precios",S.servicios.length+" servicio"+(S.servicios.length===1?"":"s"))+item("ajustes","more","Ajustes del negocio","Cómo te pagan, respaldo y cuenta")+'</div>';
+  const nSol=S.solicitudes.filter(x=>x.estado==="nueva").length,nVer=S.verificaciones.filter(x=>x.estado==="nueva").length;
+  const ic=k=>'<div class="when ic">'+I[k]+'</div>';
+  const item=(v,k,t,s,badge)=>'<button type="button" class="row" data-act="go" data-id="'+v+'">'+ic(k)+'<div class="main"><span class="t">'+t+'</span><span class="s">'+s+'</span></div><div class="r">'+(badge?'<span class="cnt urg">'+badge+'</span>':"")+'<span class="chev">›</span></div></button>';
+  const app=(href,k,t,s)=>'<a class="row" href="'+href+'">'+ic(k)+'<div class="main"><span class="t">'+t+'</span><span class="s">'+s+'</span></div><div class="r"><span class="chev">↗</span></div></a>';
+  const g=(t,body)=>'<div class="section"><h2 class="cap">'+t+'</h2><div class="menu">'+body+'</div></div>';
+  const mk=mesKey(today());const gan=S.pagos.filter(p=>mesKey(p.fecha)===mk).reduce((a,p)=>a+num(p.monto),0)-S.gastos.filter(x=>mesKey(x.fecha)===mk).reduce((a,x)=>a+num(x.monto),0);
+  return '<div class="section"><h1>Más</h1></div>'+
+   g("Clientes",item("solicitudes","cal","Solicitudes","Citas pedidas desde tu sitio web",nSol)+item("verificaciones","star","Planes de trabajo","Verificación de conductores y flotillas",nVer)+item("volver","users","Clientes para volver",clientesVolver().length+" por avisar")+item("campanas","users","Campañas","Promociones por mensaje"))+
+   g("Ventas",item("estimaciones","doc","Cotizaciones",abiertas+" abierta"+(abiertas===1?"":"s"))+item("membresias","star","Membresías",act+" activa"+(act===1?"":"s"))+item("servicios","cash","Servicios y precios",S.servicios.length+" servicios")+item("guia","doc","Guía de servicios","Qué incluye cada uno y cuándo cobrar extra"))+
+   g("Dinero",item("finanzas","cash","Gastos y ganancias","Ganancia este mes "+money(gan)))+
+   g("Tus otras apps",app("cotizador/","doc","AL Cotizador","Revisa el auto y da precios con ganancia real")+app("numeros/","cash","AL Números","Ganancias, impuestos y consejos"))+
+   g("Cuenta",item("ajustes","more","Ajustes del negocio","Cómo te pagan, respaldo y cuenta"));
 }
+
 
 const EST_PILL={borrador:'<span class="pill p-mut">Borrador</span>',enviada:'<span class="pill p-info">Enviada</span>',aceptada:'<span class="pill p-ok">Aceptada</span>',rechazada:'<span class="pill p-bad">Rechazada</span>'};
 function estTotal(e){const sub=(e.items||[]).reduce((a,i)=>a+num(i.cant||1)*num(i.precio),0);return Math.max(0,sub-num(e.descuento))}
@@ -1541,6 +1604,8 @@ const ACT={
   cancelarCita:id=>formCancelar(id),
   cancelMsgEn:id=>copyText(msgCancel(byId("citas",id),"en")),cancelMsgEs:id=>copyText(msgCancel(byId("citas",id),"es")),
   reactivar:async id=>{const c=byId("citas",id);if(await askConfirm("¿Volver a poner esta cita como programada?","Sí, reactivar")){const n=Object.assign({},c,{estado:"programada"});delete n.motivoCancel;delete n.notaCancel;delete n.canceladaEn;await save("citas",n);toast("Cita reactivada");verCita(id)}},
+  acciones:()=>acciones(),
+  tarea:id=>verTarea(id),
   verGuia:id=>{const c=byId("citas",id);verGuia(itemsOf(c).map(x=>x.servicio).join(" + "))},
   goGuia:()=>{closeSheet();go("guia")},
   resenaEn:id=>{pedirResena(id,"en");setTimeout(()=>{if($("#modal").innerHTML)verCita(id)},300)},resenaEs:id=>{pedirResena(id,"es");setTimeout(()=>{if($("#modal").innerHTML)verCita(id)},300)},
