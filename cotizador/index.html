@@ -344,6 +344,7 @@ const NIVEL={ligera:.85,normal:1,sucia:1.25,muy:1.5};
 const nuevaW=()=>({id:uid(),nuevo:true,clienteId:"",nuevoNombre:"",nuevoTel:"",tipo:"Auto",vehiculo:"",ft:"",direccion:"",millas:"",insp:{int:"normal",ext:"normal",mascotas:"no",manchas:"no",moho:"no",olor:false,pintura:"buena"},quiere:"",necesita:"",items:[],extraH:"",extraP:"",extraNombre:"",jobs:{},precioFinal:"",notas:""});
 let W=null;try{W=JSON.parse(localStorage.getItem("cot_borrador")||"null")}catch(e){}if(!W||!W.insp)W=nuevaW();if(!W.jobs)W.jobs={};
 function guardarBorrador(){try{localStorage.setItem("cot_borrador",JSON.stringify(W))}catch(e){}}
+try{const qc=new URLSearchParams(location.search).get("cliente");if(qc){W=nuevaW();W.clienteId=qc;guardarBorrador();history.replaceState(null,"",location.pathname+"#nueva")}}catch(e){}
 
 const misTrabajos=()=>(S.cot&&Array.isArray(S.cot.misTrabajos))?S.cot.misTrabajos:[];
 function detectados(w){w=w||W;return detectar((w.quiere||"")+" . "+(w.necesita||""),misTrabajos())}

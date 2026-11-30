@@ -83,6 +83,8 @@ function kitsDe(key) {
     "x-vacuum": [["int", .1]], "x-mold": [["moho", 1]]
   })[k] || null;
 }
+// qué kits usa un servicio, para contar cuánto producto se gasta
+export function usoKits(key) { return kitsDe(key) || []; }
 const TAMANO = k => /-3row/.test(k) ? 1.3 : /-truck/.test(k) ? 1.25 : /-suv/.test(k) ? 1.15 : 1;
 const CRECE = ["int", "ext", "extraccion", "cera", "tela"];
 
