@@ -175,6 +175,26 @@ details.fold>summary{list-style:none;cursor:pointer;padding:15px 16px;font-weigh
 details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary::after{content:"⌄";color:var(--muted);font-size:18px;transition:transform .2s}
 details.fold[open]>summary::after{transform:rotate(180deg)}
+
+/* ===== Sistema AutoLuxuries: encabezado y cambio de app ===== */
+.brand .tag{display:inline-block;font-style:normal;font-size:12px;font-weight:650;color:var(--ink);background:var(--fill,#F2F3F5);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:3px;letter-spacing:0}
+.brand b{font-family:var(--display);font-stretch:118%;font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;display:block}
+.brand b span{display:inline!important;font-size:inherit!important;letter-spacing:inherit!important;text-transform:none!important;opacity:1!important;font-weight:500;color:var(--muted)}
+.brand .tag{display:table;margin:5px 0 0;font-family:var(--body,inherit);font-stretch:100%;font-size:11.5px;padding:2px 9px}
+.swb{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.swb svg{width:20px;height:20px}
+.apps{display:flex;flex-direction:column;gap:10px}
+.appi{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink)}
+.appi.on{background:var(--fill,#F2F3F5)}
+.appi .aic{width:44px;height:44px;border-radius:12px;background:#0a0a0a;display:flex;align-items:center;justify-content:center;flex:0 0 44px}
+.appi .aic svg{width:22px;height:22px;stroke:#fff}
+.appi b{display:block;font-size:16px}
+.appi small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.appi .go{margin-left:auto;color:var(--muted);font-size:22px}
+.hd-r{display:flex;gap:8px;align-items:center}
+.hplus{display:flex;align-items:center;gap:6px;height:42px;padding:0 14px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:650;font-size:15px;cursor:pointer}
+.hplus svg{width:18px;height:18px}
+.gear{width:42px;height:42px}
 </style>
 </head>
 <body>
@@ -294,6 +314,9 @@ function consejos(){const cfg=C(),out=[];const r=rango(PER,OFF),k=calcular(r),pr
   return out}
 
 // ---------- hoja (ventana de abajo) ----------
+const APPS=[["citas","Citas","Agenda, clientes y cobros","cal"],["cotizador","Cotizador","Revisa el auto y da precios con ganancia real","doc"],["numeros","Números","Ganancias, gastos e impuestos","cash"]];
+const APP_IC={cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>'};
+function appsHTML(actual,base){return '<div class="apps">'+APPS.map(([k,t,s,ic])=>{const href=k==="citas"?base:base+k+"/";return k===actual?'<div class="appi on"><span class="aic">'+APP_IC[ic]+'</span><span><b>'+t+'</b><small>Estás aquí</small></span></div>':'<a class="appi" href="'+href+'"><span class="aic">'+APP_IC[ic]+'</span><span><b>'+t+'</b><small>'+s+'</small></span><span class="go">›</span></a>'}).join("")+'</div><p class="note" style="margin-top:12px">Las tres usan los mismos clientes, citas y servicios.</p>'}
 function sheet(title,body,foot,form){closeSheet();const ov=document.createElement("div");ov.className="ov";ov.id="ov";
   ov.innerHTML='<'+(form?'form data-f="'+form+'"':'div')+' class="sheet" role="dialog" aria-label="'+esc(title)+'"><div class="hd"><h1 style="font-size:19px">'+esc(title)+'</h1><button type="button" data-a="close">Cerrar</button></div>'+body+'<div class="btns" style="margin-top:16px">'+(foot||"")+'</div></'+(form?"form":"div")+'>';
   ov.addEventListener("click",e=>{if(e.target===ov)closeSheet()});document.body.appendChild(ov)}
@@ -446,7 +469,6 @@ async function bajarReporte(y){const bytes=reporteContador(y);const name="AutoLu
 function selPer(){return '<div class="per"><button class="nav" data-a="prev" aria-label="Anterior">‹</button><div class="seg">'+[["semana","Semana"],["mes","Mes"],["ano","Año"]].map(([k,l])=>'<button data-a="per" data-v="'+k+'" class="'+(PER===k?"on":"")+'">'+l+'</button>').join("")+'</div><button class="nav" data-a="next" aria-label="Siguiente" '+(OFF>=0?"disabled style='opacity:.35'":"")+'>›</button></div><div class="lbl">'+esc(rango(PER,OFF).lab)+'</div>'}
 function vResumen(){const r=rango(PER,OFF),k=calcular(r),cfg=C();
   let h=selPer();
-  h+='<div class="addbtn"><button class="btn pri" data-a="newGasto">+ Gasto</button></div>';
   h+='<div class="hero"><div class="k">Te quedó libre</div><div class="v">'+money(k.libre)+'</div><div class="s">Después de gastos y de apartar '+money(k.impuestos)+' para impuestos</div></div>';
   const cs=consejos(),pri=cs.findIndex(x=>x[0]==="warn"),top=pri>=0?cs[pri]:null,resto=cs.filter((x,i)=>i!==pri);
   if(top)h+='<div class="now-card"><span class="now-k">Lo importante ahora</span><div class="now-t"><span class="ic">'+top[1]+'</span><div>'+top[2]+'</div></div></div>';
@@ -522,7 +544,7 @@ const ICON={reportes:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',gastos:'<pa
 const VIEWS={resumen:vResumen,trabajos:vTrabajos,gastos:vGastos,impuestos:vImpuestos,reportes:vReportes,ajustes:vAjustes};
 function render(){if(!S.ok)return;if(!VIEWS[TAB])TAB="resumen";
   let m;try{m=VIEWS[TAB]()}catch(e){console.error(e);m='<div class="card">Hubo un error mostrando esta pantalla: '+esc(e.message)+'</div>'}
-  $("#app").innerHTML='<header><div class="brand"><b>AutoLuxuries</b><span>Números</span></div><div class="hd-r"><a href="../">Citas ↗</a><button class="gear'+(TAB==="ajustes"?" on":"")+'" data-a="tab" data-v="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON.ajustes+'</svg></button></div></header><main>'+m+'</main><nav class="tabs">'+[["resumen","Resumen"],["trabajos","Trabajos"],["gastos","Gastos"],["impuestos","Impuestos"],["reportes","Reportes"]].map(([k,l])=>'<button data-a="tab" data-v="'+k+'" class="'+(TAB===k?"on":"")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[k]+'</svg>'+l+'</button>').join("")+'</nav>'}
+  $("#app").innerHTML='<header><div class="brand"><b>Auto<span>Luxuries</span><em class="tag">Números</em></b></div><div class="hd-r"><button class="hplus" data-a="newGasto" aria-label="Nuevo gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Gasto</button><button class="swb" data-a="apps" aria-label="Cambiar de app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button><button class="gear'+(TAB==="ajustes"?" on":"")+'" data-a="tab" data-v="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON.ajustes+'</svg></button></div></header><main>'+m+'</main><nav class="tabs">'+[["resumen","Resumen"],["trabajos","Trabajos"],["gastos","Gastos"],["impuestos","Impuestos"],["reportes","Reportes"]].map(([k,l])=>'<button data-a="tab" data-v="'+k+'" class="'+(TAB===k?"on":"")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[k]+'</svg>'+l+'</button>').join("")+'</nav>'}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v;
   if(a==="tab"){TAB=v;location.hash=v;window.scrollTo(0,0);render()}
   else if(a==="per"){PER=v;OFF=0;render()}
@@ -534,6 +556,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
   else if(a==="repY"){REP_Y=num(v);render()}
   else if(a==="repPDF")bajarReporte(num(v));
   else if(a==="newGasto")formGasto();
+  else if(a==="apps")sheet("Tus apps",appsHTML("numeros","../"));
   else if(a==="editGasto")formGasto(v);
   else if(a==="delGasto")borrarGasto(v);
   else if(a==="delRecibo"){if(confirm("¿Quitar el recibo?")){await deleteDoc(doc(fs,"fotos",v));const g=S.gastos.find(x=>x.id===$('[name="id"]').value);if(g)await guardar("gastos",Object.assign({},g,{recibo:false,id:undefined}),g.id);toast("Recibo quitado")}}

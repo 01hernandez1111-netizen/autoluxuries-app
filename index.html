@@ -340,14 +340,32 @@ a.row{text-decoration:none;color:inherit}
 .act .aic svg{width:21px;height:21px;stroke:#fff;stroke-width:1.8}
 .act b{display:block;font-size:16px}
 .act small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+
+/* ===== Sistema AutoLuxuries: encabezado y cambio de app ===== */
+.brand .tag{display:inline-block;font-style:normal;font-size:12px;font-weight:650;color:var(--ink);background:var(--fill,#F2F3F5);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:3px;letter-spacing:0}
+.brand b{font-family:var(--display);font-stretch:118%;font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;display:block}
+.brand b span{display:inline!important;font-size:inherit!important;letter-spacing:inherit!important;text-transform:none!important;opacity:1!important;font-weight:500;color:var(--muted)}
+.brand .tag{display:table;margin:5px 0 0;font-family:var(--body,inherit);font-stretch:100%;font-size:11.5px;padding:2px 9px}
+.swb{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.swb svg{width:20px;height:20px}
+.apps{display:flex;flex-direction:column;gap:10px}
+.appi{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink)}
+.appi.on{background:var(--fill,#F2F3F5)}
+.appi .aic{width:44px;height:44px;border-radius:12px;background:#0a0a0a;display:flex;align-items:center;justify-content:center;flex:0 0 44px}
+.appi .aic svg{width:22px;height:22px;stroke:#fff}
+.appi b{display:block;font-size:16px}
+.appi small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.appi .go{margin-left:auto;color:var(--muted);font-size:22px}
+.top .plus{padding:0 14px}
+@media (max-width:370px){.top .plus{font-size:0;gap:0;width:42px;padding:0;justify-content:center}.top .plus svg{width:20px;height:20px}}
 </style>
 </head>
 <body>
 <div class="login hidden" id="login"><form id="loginForm" novalidate><div class="logo">Auto<span>Luxuries</span></div><small>Auto Detailing · Control</small><div class="f"><label for="lg_e">Correo</label><input id="lg_e" type="email" autocomplete="username" required></div><div class="f"><label for="lg_p">Contraseña</label><input id="lg_p" type="password" autocomplete="current-password" required></div><div class="err" id="lg_err"></div><button class="go" type="submit" id="lg_btn">Entrar</button><button class="lnk2" type="button" id="lg_reset">Olvidé mi contraseña</button></form></div>
 <div class="app" id="appwrap">
   <header class="top">
-    <div class="brand"><b>Auto<span>Luxuries</span></b><small>Auto Detailing</small></div>
-    <div class="hdr-act"><button class="ib" data-act="go" data-id="buscar" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="plus" data-act="acciones" type="button" aria-label="Crear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button></div>
+    <div class="brand"><b>Auto<span>Luxuries</span><em class="tag">Citas</em></b></div>
+    <div class="hdr-act"><button class="swb" data-act="apps" type="button" aria-label="Cambiar de app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button><button class="ib" data-act="go" data-id="buscar" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="plus" data-act="acciones" type="button" aria-label="Crear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button></div>
   </header>
   <main id="view"></main>
 </div>
@@ -677,6 +695,9 @@ function vBuscar(){const q=buscar.trim().toLowerCase();
   if(ci.length)h+='<div class="section"><h2>Citas</h2><div class="list">'+ci.map(c=>citaRow(c,true)).join("")+'</div></div>';
   if(es.length)h+='<div class="section"><h2>Cotizaciones</h2><div class="list">'+es.map(e=>'<button type="button" class="row" data-act="verEst" data-id="'+e.id+'"><div class="main"><span class="t">'+esc(e.numero||"")+' · '+esc(cliNombre(e.clienteId))+'</span><span class="s">'+esc(fDate(e.fecha))+(e.vehiculo?" · "+esc(e.vehiculo):"")+'</span></div><div class="r"><b>'+money(estTotal(e))+'</b></div></button>').join("")+'</div></div>';
   return h}
+const APPS=[["citas","Citas","Agenda, clientes y cobros","cal"],["cotizador","Cotizador","Revisa el auto y da precios con ganancia real","doc"],["numeros","Números","Ganancias, gastos e impuestos","cash"]];
+const APP_IC={cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>'};
+function appsHTML(actual,base){return '<div class="apps">'+APPS.map(([k,t,s,ic])=>{const href=k==="citas"?base:base+k+"/";return k===actual?'<div class="appi on"><span class="aic">'+APP_IC[ic]+'</span><span><b>'+t+'</b><small>Estás aquí</small></span></div>':'<a class="appi" href="'+href+'"><span class="aic">'+APP_IC[ic]+'</span><span><b>'+t+'</b><small>'+s+'</small></span><span class="go">›</span></a>'}).join("")+'</div><p class="note" style="margin-top:12px">Las tres usan los mismos clientes, citas y servicios.</p>'}
 function acciones(){const b=(act,ic,t,s,href)=>(href?'<a class="act" href="'+href+'">':'<button type="button" class="act" data-act="'+act+'">')+'<span class="aic">'+I[ic]+'</span><span><b>'+t+'</b><small>'+s+'</small></span>'+(href?'</a>':'</button>');
   openSheet("Crear",'<div class="acts">'+b("newCita","cal","Cita","Agendar un servicio")+b("newCliente","user","Cliente","Guardar un cliente nuevo")+b("newPago","cash","Pago","Registrar un cobro")+b("","doc","Cotización","Revisar el auto y dar precio","cotizador/")+'</div>')}
 
@@ -1605,6 +1626,7 @@ const ACT={
   cancelMsgEn:id=>copyText(msgCancel(byId("citas",id),"en")),cancelMsgEs:id=>copyText(msgCancel(byId("citas",id),"es")),
   reactivar:async id=>{const c=byId("citas",id);if(await askConfirm("¿Volver a poner esta cita como programada?","Sí, reactivar")){const n=Object.assign({},c,{estado:"programada"});delete n.motivoCancel;delete n.notaCancel;delete n.canceladaEn;await save("citas",n);toast("Cita reactivada");verCita(id)}},
   acciones:()=>acciones(),
+  apps:()=>openSheet("Tus apps",appsHTML("citas","./")),
   tarea:id=>verTarea(id),
   verGuia:id=>{const c=byId("citas",id);verGuia(itemsOf(c).map(x=>x.servicio).join(" + "))},
   goGuia:()=>{closeSheet();go("guia")},

@@ -246,6 +246,22 @@ a.btn{text-decoration:none;color:inherit}
 .prow .x{margin-top:0}
 main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+
+/* ===== Sistema AutoLuxuries: encabezado y cambio de app ===== */
+.brand .tag{display:inline-block;font-style:normal;font-size:12px;font-weight:650;color:var(--ink);background:var(--fill,#F2F3F5);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:3px;letter-spacing:0}
+.brand b{font-family:var(--display);font-stretch:118%;font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;display:block}
+.brand b span{display:inline!important;font-size:inherit!important;letter-spacing:inherit!important;text-transform:none!important;opacity:1!important;font-weight:500;color:var(--muted)}
+.brand .tag{display:table;margin:5px 0 0;font-family:var(--body,inherit);font-stretch:100%;font-size:11.5px;padding:2px 9px}
+.swb{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.swb svg{width:20px;height:20px}
+.apps{display:flex;flex-direction:column;gap:10px}
+.appi{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink)}
+.appi.on{background:var(--fill,#F2F3F5)}
+.appi .aic{width:44px;height:44px;border-radius:12px;background:#0a0a0a;display:flex;align-items:center;justify-content:center;flex:0 0 44px}
+.appi .aic svg{width:22px;height:22px;stroke:#fff}
+.appi b{display:block;font-size:16px}
+.appi small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.appi .go{margin-left:auto;color:var(--muted);font-size:22px}
 </style>
 </head>
 <body>
@@ -360,7 +376,7 @@ function render(){if(!S.ok)return;if(!VIEWS[TAB])TAB="nueva";PROM=null;
   const tabs=[["nueva","Cotizar"],["lista","Cotizaciones"],["ajustes","Ajustes"]];
   const act=TAB==="ver"?"lista":TAB;
   $("#app").dataset.tab=TAB;
-  $("#app").innerHTML='<header><div class="brand"><b>AL Cotizador</b><span>Precios reales para cada trabajo</span></div><a href="../">Citas</a></header><main>'+VIEWS[TAB]()+'</main>'+(TAB==="nueva"?barra():"")+'<nav class="tabs">'+tabs.map(([k,l])=>'<button type="button" data-a="tab" data-v="'+k+'" class="'+(act===k?"on":"")+'">'+IC[k]+l+'</button>').join("")+'</nav>';
+  $("#app").innerHTML='<header><div class="brand"><b>Auto<span>Luxuries</span><em class="tag">Cotizador</em></b></div><button type="button" class="swb" data-a="apps" aria-label="Cambiar de app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button></header><main>'+VIEWS[TAB]()+'</main>'+(TAB==="nueva"?barra():"")+'<nav class="tabs">'+tabs.map(([k,l])=>'<button type="button" data-a="tab" data-v="'+k+'" class="'+(act===k?"on":"")+'">'+IC[k]+l+'</button>').join("")+'</nav>';
   if(keep)window.scrollTo(0,y);else window.scrollTo(0,0);
   if(TAB==="nueva"||TAB==="ver")verFotos(TAB==="nueva"?W.id:VER)}
 function barra(){const k=calc(),P=W.paso||1,ok=k.ph>=k.meta-0.5;
@@ -427,6 +443,9 @@ function precioHTML(k){const ok=k.ph>=k.meta-0.5,dif=k.real-k.web;
 function heroHTML(k){const ok=k.ph>=k.meta-0.5;return '<div class="hero" style="margin-top:12px"><div class="k">Con '+money0(k.fin)+' te quedan limpios</div><div class="v">'+money0(k.net)+'</div><div class="s">'+money0(k.ph)+' por hora · '+(ok?"cumple tu meta":"abajo de tu meta de "+money0(k.meta)+"/h")+' · después de productos, gasolina e impuestos</div></div>'}
 
 // --- elegir servicio ---
+const APPS=[["citas","Citas","Agenda, clientes y cobros","cal"],["cotizador","Cotizador","Revisa el auto y da precios con ganancia real","doc"],["numeros","Números","Ganancias, gastos e impuestos","cash"]];
+const APP_IC={cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>'};
+function appsHTML(actual,base){return '<div class="apps">'+APPS.map(([k,t,s,ic])=>{const href=k==="citas"?base:base+k+"/";return k===actual?'<div class="appi on"><span class="aic">'+APP_IC[ic]+'</span><span><b>'+t+'</b><small>Estás aquí</small></span></div>':'<a class="appi" href="'+href+'"><span class="aic">'+APP_IC[ic]+'</span><span><b>'+t+'</b><small>'+s+'</small></span><span class="go">›</span></a>'}).join("")+'</div><p class="note" style="margin-top:12px">Las tres usan los mismos clientes, citas y servicios.</p>'}
 function sheet(title,body,foot){closeSheet();const ov=document.createElement("div");ov.className="ov";ov.id="ov";
   ov.innerHTML='<div class="sheet" role="dialog" aria-label="'+esc(title)+'"><div class="hd"><h1>'+esc(title)+'</h1><button type="button" data-a="close">Cerrar</button></div>'+body+(foot?'<div class="btns" style="margin-top:16px">'+foot+'</div>':"")+'</div>';
   ov.addEventListener("click",e=>{if(e.target===ov)closeSheet()});document.body.appendChild(ov)}
@@ -628,6 +647,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="cfg")return;e.pre
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
   if(a==="tab"){TAB=b.dataset.v;location.hash=TAB;render();return}
   if(a==="close")return closeSheet();
+  if(a==="apps")return sheet("Tus apps",appsHTML("cotizador","../"));
   if(a==="addFila"){const box=$(b.dataset.t==="prod"?"#prods":"#herrs");box.insertAdjacentHTML("beforeend",b.dataset.t==="prod"?filaProd({}):filaHerr({}));const r=box.lastElementChild.querySelector("input");if(r)r.focus();return}
   if(a==="quitarFila"){b.closest(".prow").remove();return}
   if(a==="insp"){W.insp[b.dataset.k]=b.dataset.v;guardarBorrador();render();return}
