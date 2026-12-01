@@ -274,9 +274,9 @@ window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});wi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201c";
-import { CATALOGO } from "./catalogo.js?v=20261201c";
-import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201c";
+import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201d";
+import { CATALOGO } from "./catalogo.js?v=20261201d";
+import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201d";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fbApp = initializeApp({apiKey:"AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",authDomain:"autoluxuries.firebaseapp.com",projectId:"autoluxuries",storageBucket:"autoluxuries.firebasestorage.app",messagingSenderId:"315079290347",appId:"1:315079290347:web:2f9f470fae7721bce73dae"});
@@ -333,7 +333,7 @@ function servs(){const out=CATALOGO.map(([k,n,p,c,desde])=>{const d=byId("servic
   S.servicios.forEach(s=>{if(s.nombre&&s.activo!==false&&!String(s.id).startsWith("web-"))out.push(Object.assign({},s,{key:keyOf(s)}))});return out}
 function servByKey(k){return servs().find(s=>s.key===k)}
 // tus clientes de siempre conservan el precio anterior
-const CAMBIOS_PRECIO=[{desde:"2026-12-01",ant:{"Interior Detail – Car / Sedan":135,"Interior Detail – SUV":165,"Interior Detail – Truck":165}}];
+const CAMBIOS_PRECIO=[{desde:"2026-12-01",ant:{"Interior Detail – Car / Sedan":135,"Interior Detail – SUV":165,"Interior Detail – Truck":165,"Extra – Pet Hair Removal":35,"Extra – Pet Hair + Stain Removal":70,"Extra – Seat Shampoo & Extraction":15}}];
 function precioAnterior(nombre,cid){if(!cid||cid==="__nuevo")return null;for(const ch of CAMBIOS_PRECIO){if(ch.ant[nombre]==null)continue;const ok=S.citas.some(c=>c.clienteId===cid&&c.estado==="completada"&&c.fecha&&c.fecha<ch.desde);if(ok)return ch.ant[nombre]}return null}
 // promedio real de horas de tus trabajos completados (solo citas con un servicio)
 let PROM=null;

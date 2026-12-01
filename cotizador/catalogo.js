@@ -137,21 +137,21 @@ true
 [
 "x-pet",
 "Extra – Pet Hair Removal",
-35,
+45,
 "Otro",
 false
 ],
 [
 "x-petstain",
 "Extra – Pet Hair + Stain Removal",
-70,
+85,
 "Otro",
 false
 ],
 [
 "x-shampoo",
 "Extra – Seat Shampoo & Extraction",
-15,
+35,
 "Otro",
 false
 ],
