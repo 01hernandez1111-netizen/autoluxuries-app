@@ -25,21 +25,21 @@ true
 [
 "int-car",
 "Interior Detail – Car / Sedan",
-135,
+150,
 "Auto",
 true
 ],
 [
 "int-suv",
 "Interior Detail – SUV",
-165,
+185,
 "SUV / Camioneta",
 true
 ],
 [
 "int-truck",
 "Interior Detail – Truck",
-165,
+185,
 "Pickup",
 true
 ],

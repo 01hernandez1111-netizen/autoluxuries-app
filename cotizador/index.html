@@ -274,9 +274,9 @@ window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});wi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201b";
-import { CATALOGO } from "./catalogo.js?v=20261201b";
-import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201b";
+import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201c";
+import { CATALOGO } from "./catalogo.js?v=20261201c";
+import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201c";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fbApp = initializeApp({apiKey:"AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",authDomain:"autoluxuries.firebaseapp.com",projectId:"autoluxuries",storageBucket:"autoluxuries.firebasestorage.app",messagingSenderId:"315079290347",appId:"1:315079290347:web:2f9f470fae7721bce73dae"});
@@ -332,6 +332,9 @@ const keyOf=s=>String(s.id||"").startsWith("web-")?s.id.slice(4):s.id;
 function servs(){const out=CATALOGO.map(([k,n,p,c,desde])=>{const d=byId("servicios","web-"+k)||{};return Object.assign({},d,{id:"web-"+k,key:k,nombre:n,precio:p,categoria:c,desde})}).filter(s=>s.activo!==false);
   S.servicios.forEach(s=>{if(s.nombre&&s.activo!==false&&!String(s.id).startsWith("web-"))out.push(Object.assign({},s,{key:keyOf(s)}))});return out}
 function servByKey(k){return servs().find(s=>s.key===k)}
+// tus clientes de siempre conservan el precio anterior
+const CAMBIOS_PRECIO=[{desde:"2026-12-01",ant:{"Interior Detail – Car / Sedan":135,"Interior Detail – SUV":165,"Interior Detail – Truck":165}}];
+function precioAnterior(nombre,cid){if(!cid||cid==="__nuevo")return null;for(const ch of CAMBIOS_PRECIO){if(ch.ant[nombre]==null)continue;const ok=S.citas.some(c=>c.clienteId===cid&&c.estado==="completada"&&c.fecha&&c.fecha<ch.desde);if(ok)return ch.ant[nombre]}return null}
 // promedio real de horas de tus trabajos completados (solo citas con un servicio)
 let PROM=null;
 function promedios(){if(PROM)return PROM;const m={};
@@ -358,9 +361,9 @@ function servDeJob(j,w){if(j.serv!=="fab")return j.serv;const t=(w||W).tipo;retu
 function calc(w){w=w||W;const cf=CF(),tx=tasas(),mi=NIVEL[w.insp.int]||1,me=NIVEL[w.insp.ext]||1,ft=num(w.ft);
   const lines=[];let web=0,H=0,P=0;
   (w.items||[]).forEach(it=>{const sv=servByKey(it.key)||{key:it.key,nombre:it.nombre,precio:num(it.precio)};const b=base(sv);const cant=Math.max(1,num(it.cant)||1);
-    let wv,h,p;if(b.ft){wv=Math.max(b.ft.min,b.ft.rate*ft);h=b.ft.h*(ft||20);p=b.ft.p*(ft||20)}else{wv=num(sv.precio)*cant;h=b.h*cant;p=b.p*cant}
+    let wv,h,p;const pa=precioAnterior(sv.nombre||it.nombre,w.clienteId);if(b.ft){wv=Math.max(b.ft.min,b.ft.rate*ft);h=b.ft.h*(ft||20);p=b.ft.p*(ft||20)}else{wv=(pa!=null?pa:num(sv.precio))*cant;h=b.h*cant;p=b.p*cant}
     const f=b.a==="int"?mi:b.a==="ext"?me:b.a==="ambos"?(.6*mi+.4*me):1;const ha=h*f;
-    lines.push({key:it.key,nombre:sv.nombre||it.nombre,cant:b.ft?1:cant,web:wv,h:ha,hBase:h,p,hs:b.hs,ft:!!b.ft});web+=wv;H+=ha;P+=p});
+    lines.push({key:it.key,nombre:sv.nombre||it.nombre,cant:b.ft?1:cant,web:wv,h:ha,hBase:h,p,hs:b.hs,ft:!!b.ft,fiel:pa!=null});web+=wv;H+=ha;P+=p});
   let hx=0,px=0;if(w.insp.olor){hx+=.5;px+=6}
   const jobs=jobsCalc(w);jobs.forEach(j=>{if(j.on){hx+=j.h;px+=j.p}});
   hx+=num(w.extraH);px+=num(w.extraP);H+=hx;P+=px;
@@ -437,7 +440,7 @@ function sugerencias(){const w=W,i=w.insp,tiene=k=>w.items.some(x=>x.key===k),ou
 function selHTML(k){if(!W.items.length)return '<p class="empty">Todavía no hay servicios.</p>';
   return '<div class="list">'+k.lines.map((l,i)=>'<div class="row"><div><div class="t">'+esc(l.nombre)+'</div><div class="s">'+hTxt(l.h)+(Math.abs(l.h-l.hBase)>.05?" (base "+hTxt(l.hBase)+", ajustado por condición)":"")+' · productos '+money0(l.p)+' · tiempo: '+esc(l.hs)+'</div>'+
    (CANT.includes(l.key)?'<div class="qty"><button type="button" data-a="cant" data-i="'+i+'" data-d="-1" aria-label="Menos">−</button><span>'+l.cant+'</span><button type="button" data-a="cant" data-i="'+i+'" data-d="1" aria-label="Más">+</button></div>':"")+
-   '</div><div class="r"><b>'+money0(l.web)+'</b><button type="button" class="x" data-a="quitar" data-i="'+i+'" aria-label="Quitar">×</button></div></div>').join("")+'</div>'}
+   '</div><div class="r"><b>'+money0(l.web)+'</b>'+(l.fiel?'<span class="tam" style="display:block;margin-top:4px">cliente de siempre</span>':"")+'<button type="button" class="x" data-a="quitar" data-i="'+i+'" aria-label="Quitar">×</button></div></div>').join("")+'</div>'}
 function precioHTML(k){const ok=k.ph>=k.meta-0.5,dif=k.real-k.web;
   let det='<div class="kv"><div><span>Precio de tu sitio web</span><span>'+money(k.web)+'</span></div><div><span>Tiempo total</span><span>'+hTxt(k.H)+'</span></div><div class="sub"><span>Productos'+(k.px?" (incluye extras)":"")+'</span><span>'+money(k.P)+'</span></div><div class="sub"><span>Herramientas (desgaste)</span><span>'+money(k.herr)+'</span></div><div class="sub"><span>Gasolina ('+k.millas+' mi)</span><span>'+money(k.gas)+'</span></div><div class="sub"><span>Tu pago: '+hTxt(k.H)+' × '+money0(k.meta)+'/h limpio</span><span>'+money(k.meta*k.H)+'</span></div><div class="sub"><span>Impuestos aprox.</span><span>'+Math.round(k.tx.t*100)+'% de la ganancia</span></div><div class="sub"><span>Gasto inesperado ('+CF().imprevisto+'%)</span><span>'+money(k.imp)+'</span></div><div class="tot"><span>Precio real que necesitas</span><span>'+money(k.real)+'</span></div></div>';
   let h=dif>2?'<div class="tip warn"><span class="ic">💲</span><div>El precio web se queda corto <b>'+money0(dif)+'</b> para este auto. Te recomiendo <b>'+money0(k.rec)+'</b>. En la cotización la diferencia sale como “ajuste por condición del vehículo”.</div></div>':'<div class="tip good"><span class="ic">✅</span><div>El precio web te deja tu meta. Te recomiendo <b>'+money0(k.rec)+'</b>.</div></div>';

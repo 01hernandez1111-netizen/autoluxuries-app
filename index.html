@@ -389,7 +389,7 @@ window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});wi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PRODUCTOS_DEF, usoKits, estadoDeDireccion } from "./cotizador/costos.js?v=20261201b";
+import { PRODUCTOS_DEF, usoKits, estadoDeDireccion } from "./cotizador/costos.js?v=20261201c";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection as fsCol, doc as fsDoc, setDoc, deleteDoc, onSnapshot as fsSnap, query as fsQuery, where as fsWhere } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",
@@ -534,9 +534,9 @@ const CATALOGO_WEB=[
  ["full-car","Full Detail – Car / Sedan",235,"Auto",true,FULL_D+" "+X_INT+" "+X_EXT],
  ["full-suv","Full Detail – SUV",285,"SUV / Camioneta",true,FULL_D+" "+X_INT+" "+X_EXT],
  ["full-truck","Full Detail – Truck",320,"Pickup",true,FULL_D+" "+X_INT+" "+X_EXT],
- ["int-car","Interior Detail – Car / Sedan",135,"Auto",true,INT_D+" "+X_INT],
- ["int-suv","Interior Detail – SUV",165,"SUV / Camioneta",true,INT_D+" "+X_INT],
- ["int-truck","Interior Detail – Truck",165,"Pickup",true,INT_D+" "+X_INT],
+ ["int-car","Interior Detail – Car / Sedan",150,"Auto",true,INT_D+" "+X_INT],
+ ["int-suv","Interior Detail – SUV",185,"SUV / Camioneta",true,INT_D+" "+X_INT],
+ ["int-truck","Interior Detail – Truck",185,"Pickup",true,INT_D+" "+X_INT],
  ["ext-car","Exterior Detail – Car / Sedan",95,"Auto",true,EXT_D+" "+X_EXT],
  ["ext-suv","Exterior Detail – SUV",125,"SUV / Camioneta",true,EXT_D+" "+X_EXT],
  ["ext-truck","Exterior Detail – Truck",145,"Pickup",true,EXT_D+" "+X_EXT],
@@ -581,10 +581,15 @@ function servInfo(nombre){const s=S.servicios.find(x=>x.nombre===nombre);if(!s||
 function precioTxt(s){return (s.desde?"desde ":"")+money(s.precio)}
 async function agregarNuevos(){try{for(const [k,n,p,c,desde,d] of CATALOGO_WEB){if(!k.startsWith("fab-"))continue;if(byId("servicios","web-"+k))continue;await setDoc(fsDoc(fs,"servicios","web-"+k),{nombre:n,precio:p,categoria:c,desde:desde,descripcion:d,duracion:"",actualizado:Date.now()})}}catch(e){}}
 async function migrarDescWeb(){try{if(num(S.ajustes&&S.ajustes.descWeb)>=1)return;let n=0;for(const e of CATALOGO_WEB){const sv=byId("servicios","web-"+e[0]);if(!sv||!descWeb(e[0]))continue;if(sv.descripcion!==e[5]){await setDoc(fsDoc(fs,"servicios","web-"+e[0]),{descripcion:e[5],actualizado:Date.now()},{merge:true});n++}}await saveAjustes(Object.assign({},S.ajustes,{descWeb:1}))}catch(e){}}
-async function migrarCatalogo(){try{if(num(S.ajustes&&S.ajustes.catWeb)>=1)return;for(const [k,n,p,c,desde,d] of CATALOGO_WEB){const id="web-"+k,sv=byId("servicios",id);
+// precios anteriores: tus clientes de siempre los conservan
+const CAMBIOS_PRECIO=[{desde:"2026-12-01",ant:{"Interior Detail – Car / Sedan":135,"Interior Detail – SUV":165,"Interior Detail – Truck":165}}];
+function clienteDeSiempre(cid,desde){if(!cid)return false;return S.citas.some(c=>c.clienteId===cid&&c.estado==="completada"&&c.fecha&&c.fecha<desde)||S.membresias.some(m=>m.clienteId===cid&&m.estado==="activa")}
+function precioAnterior(nombre,cid){for(const ch of CAMBIOS_PRECIO){if(ch.ant[nombre]!=null&&clienteDeSiempre(cid,ch.desde))return ch.ant[nombre]}return null}
+function precioPara(nombre,cid){const a=precioAnterior(nombre,cid);if(a!=null)return a;const s=S.servicios.find(x=>x.nombre===nombre);return s&&num(s.precio)?s.precio:""}
+async function migrarCatalogo(){try{if(num(S.ajustes&&S.ajustes.catWeb)>=2)return;for(const [k,n,p,c,desde,d] of CATALOGO_WEB){const id="web-"+k,sv=byId("servicios",id);
   if(!sv){await setDoc(fsDoc(fs,"servicios",id),{nombre:n,precio:p,categoria:c,desde:desde,descripcion:d,duracion:"",actualizado:Date.now()});continue}
   if(sv.nombre!==n||num(sv.precio)!==p||sv.categoria!==c||!!sv.desde!==desde)await setDoc(fsDoc(fs,"servicios",id),{nombre:n,precio:p,categoria:c,desde:desde,actualizado:Date.now()},{merge:true})}
-  await saveAjustes(Object.assign({},S.ajustes,{catWeb:1}))}catch(e){}}
+  await saveAjustes(Object.assign({},S.ajustes,{catWeb:2}))}catch(e){}}
 async function migrarMoho(){try{const sv=byId("servicios","web-x-mold");if(sv&&num(sv.precio)===475){const c=CATALOGO_WEB.find(x=>x[0]==="x-mold");await save("servicios",Object.assign({},sv,{nombre:c[1],precio:c[2],desde:true,descripcion:c[5]}))}}catch(e){}}
 async function cargarCatalogoWeb(){
   if(!(await askConfirm("¿Reemplazar tu lista de servicios por la lista oficial con los precios de tu sitio web? Tus citas y cotizaciones anteriores no cambian.","Sí, reemplazar")))return;
@@ -926,12 +931,13 @@ const PLANTILLAS={
  temporada:{n:"Especial de temporada",en:"Hi {nombre}, it's {negocio}! This month we have a special for our customers: {oferta}. Spots are limited, so book yours here: {link} or just reply to this text.",es:"Hola {nombre}, le saluda {negocio}. Este mes tenemos un especial para nuestros clientes: {oferta}. Los espacios son limitados, puede reservar aquí: {link} o responder este mensaje."},
  tela:{n:"Protección de tela",en:"Hi {nombre}, it's {negocio}! We now offer fabric protection for your seats and carpets: spills bead up and clean off easily. {oferta}. Book here: {link} or just reply to this text.",es:"Hola {nombre}, le saluda {negocio}. Ahora ofrecemos protección de tela para sus asientos y alfombras: los derrames se quedan arriba y se limpian fácil. {oferta}. Reserve aquí: {link} o responda este mensaje."},
  extranamos:{n:"Te extrañamos",en:"Hi {nombre}, it's {negocio}. I hope you're doing well! It's been a while since your last detail, and I'd love to take care of your vehicle again. {oferta}. You can pick a time here: {link}, or just reply to this text. Thank you for your trust!",es:"Hola {nombre}, le saluda {negocio}. ¡Espero que se encuentre muy bien! Ya pasó un tiempo desde su último detallado y me encantaría volver a atender su vehículo. {oferta}. Puede escoger su horario aquí: {link} o responder a este mensaje. ¡Gracias por su confianza!"},
+ precios:{n:"Aviso de precios (clientes de siempre)",en:"Hi {nombre}, it's {negocio}. I wanted to let you know personally: because products and gas keep going up, our interior detail prices are increasing this month for new customers. As one of our regular customers, you keep your current price. Thank you for trusting us with your vehicle! You can book anytime here: {link}",es:"Hola {nombre}, le saluda {negocio}. Quería avisarle personalmente: como los productos y la gasolina siguen subiendo, este mes suben los precios del detallado interior para clientes nuevos. Usted, como cliente de siempre, conserva su precio actual. ¡Gracias por su confianza! Puede agendar cuando guste aquí: {link}"},
  libre:{n:"Mensaje libre",en:"Hi {nombre}, it's {negocio}! ",es:"Hola {nombre}, le saluda {negocio}. "}};
-const GRUPOS=[["todos","Todos mis clientes"],["60","Sin servicio en más de 2 meses"],["90","Sin servicio en más de 3 meses"],["180","Sin servicio en más de 6 meses"],["int","Han hecho Interior o Full Detail"],["ext","Han hecho Exterior"],["nuevos","Nunca han completado un servicio (cancelaron o no agendaron)"],["mem","Tienen membresía activa"]];
+const GRUPOS=[["todos","Todos mis clientes"],["60","Sin servicio en más de 2 meses"],["90","Sin servicio en más de 3 meses"],["180","Sin servicio en más de 6 meses"],["int","Han hecho Interior o Full Detail"],["ext","Han hecho Exterior"],["nuevos","Nunca han completado un servicio (cancelaron o no agendaron)"],["mem","Tienen membresía activa"],["siempre","Clientes de siempre (ya completaron un servicio)"]];
 function ultimaCita(cid){return S.citas.filter(c=>c.clienteId===cid&&c.estado==="completada"&&c.fecha).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]}
 function clientesGrupo(g,excluirCita){const t=today();return S.clientes.filter(cl=>{if(!cl.telefono||cl.noPromos)return false;
   const cs=S.citas.filter(c=>c.clienteId===cl.id);if(excluirCita&&cs.some(c=>c.estado==="programada"&&c.fecha>=t))return false;const u=ultimaCita(cl.id);
-  if(g==="todos")return true;if(/^\d+$/.test(g))return !!u&&diasEntre(u.fecha,t)>num(g)&&!memActiva(cl.id);
+  if(g==="todos")return true;if(g==="siempre")return !!u;if(/^\d+$/.test(g))return !!u&&diasEntre(u.fecha,t)>num(g)&&!memActiva(cl.id);
   if(g==="int")return cs.some(c=>c.estado==="completada"&&/interior|full/i.test(c.servicio||""));if(g==="ext")return cs.some(c=>c.estado==="completada"&&/exterior/i.test(c.servicio||""));
   if(g==="nuevos")return !u;if(g==="mem")return !!memActiva(cl.id);return false}).sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||""))}
 function textoCampana(k,cl,lang){const n=negocio();return (k[lang]||"").replace(/\{nombre\}/g,(cl.nombre||"").split(" ")[0]).replace(/\{negocio\}/g,n.nombre).replace(/\{link\}/g,BOOK_URL).replace(/\{oferta\}/g,(k.oferta||"").trim().replace(/[.!]+$/,"")).replace(/:\s*\./g,".").replace(/\.(\s*\.)+/g,".").replace(/\s+([.,!])/g,"$1").replace(/ {2,}/g," ").trim()+"\n\n"+salida(lang)+(n.telefono?"\n"+n.telefono:"")}
@@ -1659,9 +1665,9 @@ async function solAceptar(id){
   const sv=S.servicios.find(v=>v.nombre===x.servicio);
   closeSheet();
   const m=/^Extras: (.*)$/m.exec(x.notas||"");const extras=m?m[1].split("; ").filter(Boolean):[];
-  const items=[{tipo:x.tipo,vehiculo:x.vehiculo,servicio:x.servicio,precio:sv?sv.precio:""}].concat(extras.map(n=>{const e=S.servicios.find(v=>v.nombre===n);return {tipo:x.tipo,vehiculo:x.vehiculo,servicio:n,precio:e?e.precio:""}}));
+  const items=[{tipo:x.tipo,vehiculo:x.vehiculo,servicio:x.servicio,precio:precioPara(x.servicio,c.id)}].concat(extras.map(n=>({tipo:x.tipo,vehiculo:x.vehiculo,servicio:n,precio:precioPara(n,c.id)})));
   const notas=(x.notas||"").replace(/^Extras: .*\n?/m,"").trim();
-  setTimeout(()=>formCita(null,{clienteId:c.id,tipo:x.tipo,vehiculo:x.vehiculo,servicio:x.servicio,items,fecha:x.fecha,hora:x.hora,direccion:x.direccion,precio:sv?sv.precio:"",notas,solId:id}),60);
+  setTimeout(()=>formCita(null,{clienteId:c.id,tipo:x.tipo,vehiculo:x.vehiculo,servicio:x.servicio,items,fecha:x.fecha,hora:x.hora,direccion:x.direccion,precio:items.reduce((a,i)=>a+num(i.precio),0)||"",notas,solId:id}),60);
 }
 function msgConfirm(x){
   const n=negocio(),first=(x.nombre||"").split(" ")[0],f=fDate(x.fecha,{weekday:"long",day:"numeric",month:"long"}),h=fHora(x.hora);
@@ -1847,7 +1853,7 @@ const CHG={citaTotChg:()=>citaTot(),
   cpPlantilla:el=>{const p=PLANTILLAS[el.value];if(!p)return;const f=el.form;f.en.value=p.en;f.es.value=p.es},
   millasCita:el=>{$("#mi_map").innerHTML=el.value?mapsDist(el.value):""},
   citaCli:el=>{const f=el.form,v=el.value;$("#ci_new").style.display=v==="__nuevo"?"grid":"none";const c=byId("clientes",v);if(c){const vehs=c.vehiculos||[];$("#ci_vl").innerHTML=vehs.map(x=>'<option value="'+esc(x.desc)+'"></option>').join("");$("#ci_saved").innerHTML=savedChips(vehs);const r0=f.querySelector("#cvs .cvrow");if(vehs[0]&&r0&&!r0.querySelector('[name="cvveh"]').value){r0.querySelector('[name="cvveh"]').value=vehs[0].desc;r0.querySelector('[name="cvtipo"]').value=vehs[0].tipo}}else{$("#ci_saved").innerHTML=""}if(c&&c.direccion)f.direccion.value=c.direccion;const m=c?memActiva(c.id):null;$("#ci_memwrap").style.display=m?"flex":"none"},
-  cvServ:el=>{const r=el.closest(".svrow");r.querySelector('[name="cvservtxt"]').style.display=el.value==="__otro"?"block":"none";const inf=r.querySelector(".cvinfo"),si=servInfo(el.value);inf.innerHTML='<summary>Lo que se hará</summary>'+si;inf.hidden=!si;const s=S.servicios.find(x=>x.nombre===el.value);if(s&&num(s.precio))r.querySelector('[name="cvprecio"]').value=s.precio;citaTot()},
+  cvServ:el=>{const r=el.closest(".svrow");r.querySelector('[name="cvservtxt"]').style.display=el.value==="__otro"?"block":"none";const inf=r.querySelector(".cvinfo"),si=servInfo(el.value);inf.innerHTML='<summary>Lo que se hará</summary>'+si;inf.hidden=!si;const f=el.closest("form"),cid=f&&f.clienteId?f.clienteId.value:"",pr=precioPara(el.value,cid);if(pr!=="")r.querySelector('[name="cvprecio"]').value=pr;if(precioAnterior(el.value,cid)!=null)toast("Cliente de siempre: conserva su precio de "+money(pr));citaTot()},
   estCli:el=>{$("#es_new").style.display=el.value==="__nuevo"?"grid":"none";const c=byId("clientes",el.value);if(c&&c.vehiculos&&c.vehiculos[0]){el.form.vehiculo.value=c.vehiculos[0].desc;el.form.tipo.value=c.vehiculos[0].tipo}},
   pagoCli:el=>{const cs=S.citas.filter(c=>c.clienteId===el.value&&c.estado!=="cancelada").sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));$("#pa_cita").innerHTML='<option value="">Ninguna</option>'+opt(cs.map(c=>[c.id,fDate(c.fecha,{day:"numeric",month:"short"})+" · "+(c.servicio||"Servicio")+(saldoCita(c)>0?" · debe "+money(saldoCita(c)):"")]))},
   itemDesc:el=>{const s=S.servicios.find(x=>x.nombre===el.value);const p=el.parentElement.querySelector('[name="iprecio"]');if(s&&num(s.precio)&&!p.value){p.value=s.precio;estTot()}}
