@@ -195,6 +195,12 @@ details.fold[open]>summary::after{transform:rotate(180deg)}
 .hplus{display:flex;align-items:center;gap:6px;height:42px;padding:0 14px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:650;font-size:15px;cursor:pointer}
 .hplus svg{width:18px;height:18px}
 .gear{width:42px;height:42px}
+.tbl{display:flex;flex-direction:column;font-variant-numeric:tabular-nums;font-size:14px;margin-top:6px}
+.tbl .tr{display:grid;grid-template-columns:48px repeat(4,1fr);gap:6px;padding:9px 0;border-top:1px solid var(--line)}
+.tbl .tr span:not(:first-child){text-align:right}
+.tbl .th{font-size:12px;font-weight:650;color:var(--muted);border-top:0}
+.tbl .tt{font-weight:700}
+.tbl .okc{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -202,7 +208,7 @@ details.fold[open]>summary::after{transform:rotate(180deg)}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { costoProductos, herramientasPorTrabajo, costoMilla } from "./costos.js";
+import { costoProductos, herramientasPorTrabajo, costoMilla, estadoDeDireccion } from "./costos.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fbApp = initializeApp({apiKey:"AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",authDomain:"autoluxuries.firebaseapp.com",projectId:"autoluxuries",storageBucket:"autoluxuries.firebasestorage.app",messagingSenderId:"315079290347",appId:"1:315079290347:web:2f9f470fae7721bce73dae"});
@@ -417,11 +423,19 @@ function topClientes(y){const out={};S.pagos.filter(p=>(p.fecha||"").startsWith(
   return Object.entries(out).map(([id,tot])=>{const cl=S.clientes.find(c=>c.id===id)||{};const cs=S.citas.filter(c=>c.clienteId===id&&c.estado==="completada"&&(c.fecha||"").startsWith(String(y)));const ult=cs.map(c=>c.fecha).sort().pop();
     return {id,nombre:cl.nombre||"Cliente",tot,n:cs.length,ult,mem:S.membresias.some(m=>m.clienteId===id&&m.estado==="activa")}}).sort((a,b)=>b.tot-a.tot).slice(0,10)}
 let REP_Y=null;
+// propinas y cobros por estado, mes por mes
+function estadoPago(p){const c=p.citaId?S.citas.find(x=>x.id===p.citaId):null,cl=S.clientes.find(x=>x.id===p.clienteId)||{};return estadoDeDireccion((c&&c.direccion)||"")||estadoDeDireccion(cl.direccion||"")}
+function porMesEstado(y){const M=[];for(let m=1;m<=12;m++)M.push({m,cob:0,prop:0,WA:0,OR:0,sin:0});S.pagos.filter(p=>(p.fecha||"").startsWith(String(y))).forEach(p=>{const r=M[parseInt(p.fecha.slice(5,7),10)-1];if(!r)return;const v=num(p.monto)+num(p.propina);r.cob+=v;r.prop+=num(p.propina);const e=estadoPago(p);if(e)r[e]+=v;else r.sin+=v});
+  const tot=M.reduce((a,r)=>{["cob","prop","WA","OR","sin"].forEach(k=>a[k]+=r[k]);return a},{cob:0,prop:0,WA:0,OR:0,sin:0});return {M,tot}}
+function tablaEstados(y){const {M,tot}=porMesEstado(y),act=M.filter(r=>r.cob);if(!act.length)return '<div class="card"><h2>Propinas y estados, mes por mes</h2><div class="empty">Todavía no hay cobros en '+y+'.</div></div>';
+  const mn=m=>new Date(y,m-1,1).toLocaleDateString("es-US",{month:"short"}).replace(".","");
+  return '<div class="card"><h2>Propinas y estados, mes por mes</h2><div class="tbl"><div class="tr th"><span>Mes</span><span>Cobrado</span><span>Propinas</span><span>WA</span><span>OR</span></div>'+act.map(r=>'<div class="tr"><span>'+mn(r.m)+'</span><span>'+money0(r.cob)+'</span><span class="okc">'+money0(r.prop)+'</span><span>'+money0(r.WA)+'</span><span>'+money0(r.OR)+'</span></div>').join("")+'<div class="tr tt"><span>Total</span><span>'+money0(tot.cob)+'</span><span class="okc">'+money0(tot.prop)+'</span><span>'+money0(tot.WA)+'</span><span>'+money0(tot.OR)+'</span></div></div>'+(tot.sin?'<p class="note">'+money0(tot.sin)+' no tienen dirección, así que no sé de qué estado son. Agrégala a la cita o al cliente en la app de citas.</p>':"")+(tot.OR?'<p class="note">Ojo: si vives en Washington y trabajas en Oregon, Oregon puede cobrarte impuesto sobre lo que ganas allá. Enséñale estos números a tu contador; también van en su reporte.</p>':"")+'</div>'}
 function vReportes(){const y0=toD(today()).getFullYear();if(!REP_Y)REP_Y=y0;const y=REP_Y;
   let h='<h1>Reportes</h1><div class="seg" style="flex:none">'+[y0,y0-1].map(v=>'<button data-a="repY" data-v="'+v+'" class="'+(v===y?"on":"")+'">'+v+'</button>').join("")+'</div>';
   h+=graficaAno();
   const og=porOrigen(y),mx=og.length?og[0].tot:1;
   h+='<div class="card"><h2>De dónde vienen tus clientes</h2>'+(og.length?og.map(x=>'<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:15px"><span>'+esc(x.o)+' <span class="s" style="color:var(--muted);font-size:13px">· '+x.n+' cliente'+(x.n>1?"s":"")+'</span></span><b>'+money0(x.tot)+'</b></div><div class="bar"><i style="width:'+Math.round(x.tot/mx*100)+'%"></i></div></div>').join("")+(og.some(x=>x.o==="Sin dato")?'<p class="note">Para que esto sea exacto, en la app de citas edita a tus clientes y pon "Cómo nos conoció". Los que lleguen por tu página se marcan solos.</p>':""):'<div class="empty">Todavía no hay cobros en '+y+'.</div>')+'</div>';
+  h+=tablaEstados(y);
   const tc=topClientes(y);
   h+='<div class="card"><h2>Tus clientes más valiosos</h2>'+(tc.length?'<div class="list">'+tc.map((c,i)=>'<div class="row"><div><div class="t">'+(i+1)+'. '+esc(c.nombre)+(c.mem?' <span class="s" style="color:var(--ok)">· membresía</span>':"")+'</div><div class="s">'+c.n+' servicio'+(c.n!==1?"s":"")+(c.ult?' · último '+esc(fDate(c.ult)):"")+'</div></div><div class="r"><b>'+money0(c.tot)+'</b></div></div>').join("")+'</div><p class="note">Ofréceles membresía a los que vienen seguido y no la tienen, y trátalos con prioridad.</p>':'<div class="empty">Todavía no hay cobros en '+y+'.</div>')+'</div>';
   h+='<div class="card"><h2>Reporte para tu contador</h2><p class="note" style="margin-top:0">Tu año '+y+' acomodado como el formulario de impuestos del IRS para negocios (Schedule C): ingresos, gastos por línea, millas y pagos estimados. En inglés, para tu contador.</p><div class="btns"><button class="btn pri" data-a="repPDF" data-v="'+y+'">Descargar PDF '+y+'</button></div></div>';
@@ -448,7 +462,7 @@ function reporteContador(y){const cfg=C(),k=calcular({a:y+"-01-01",b:y+"-12-31"}
   const gs=S.gastos.filter(g=>(g.fecha||"").startsWith(String(y)));const cat=c=>gs.filter(g=>g.categoria===c).reduce((a,g)=>a+num(g.monto),0);
   const usaMillas=cfg.metodoAuto==="millas",auto=usaMillas?k.dedMillas:cat("Gasolina")+cat("Mantenimiento del vehículo");
   T(50,Y,"AutoLuxuries Auto Detailing",18,true);R(562,Y,"Tax year "+y,12,true);nl(16);T(50,Y,"Business summary for your accountant (Schedule C, Form 1040)",10,false,true);R(562,Y,"Prepared "+today(),9,false,true);nl(13);T(50,Y,(neg.telefono||"")+"  |  Vancouver, WA & Portland, OR",9,false,true);nl(10);ln(Y);nl(14);
-  sec("Part I  Income");row("Line 1  Gross receipts (services, deposits and tips)",money(k.ingreso));row("    Of which, tips received",money(k.propinas),true);if(k.sales)row("    Sales tax collected (not income, excluded above)",money(k.sales),true);
+  sec("Part I  Income");row("Line 1  Gross receipts (services, deposits and tips)",money(k.ingreso));row("    Of which, tips received",money(k.propinas),true);{const pe=porMesEstado(y).tot;row("    Receipts for work in Washington",money(pe.WA),true);row("    Receipts for work in Oregon",money(pe.OR),true);if(pe.sin)row("    Receipts with no address on file",money(pe.sin),true)}if(k.sales)row("    Sales tax collected (not income, excluded above)",money(k.sales),true);
   sec("Part II  Expenses");
   const L=[["Line 8  Advertising",cat("Publicidad")],["Line 9  Car and truck expenses"+(usaMillas?" (standard mileage)":" (actual: fuel and maintenance)"),auto],["Line 15  Insurance (other than health)",cat("Seguro")],["Line 22  Supplies (chemicals and products)",cat("Químicos y productos")],["Line 23  Taxes and licenses",cat("Licencias y permisos")],["Line 25  Utilities (phone and internet)",cat("Teléfono e internet")],["Line 27a  Other expenses: equipment and tools",cat("Equipo y herramientas")],["Line 27a  Other expenses: other",cat("Otro")]];
   let tot=0;L.forEach(([a,b])=>{tot+=b;row(a,money(b))});

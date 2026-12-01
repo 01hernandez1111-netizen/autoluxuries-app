@@ -341,6 +341,7 @@ a.row{text-decoration:none;color:inherit}
 .act b{display:block;font-size:16px}
 .act small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 
+.kvbtn{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:12px 0 0;font:inherit;color:inherit;cursor:pointer;text-align:left;border-top:1px solid var(--line);margin-top:0}
 .nrain{margin-top:10px;font-size:13px;font-weight:600;background:rgba(255,255,255,.14);padding:6px 10px;border-radius:999px}
 .mins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mins .btn{min-height:52px;font-size:16px}
@@ -383,7 +384,7 @@ label.btn.hero-pri{cursor:pointer}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PRODUCTOS_DEF, usoKits } from "./cotizador/costos.js";
+import { PRODUCTOS_DEF, usoKits, estadoDeDireccion } from "./cotizador/costos.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection as fsCol, doc as fsDoc, setDoc, deleteDoc, onSnapshot as fsSnap, query as fsQuery, where as fsWhere } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",
@@ -794,6 +795,9 @@ function vClientes(){
   return h;
 }
 
+// en qué estado se hizo el trabajo de un pago: dirección de la cita, o la del cliente
+function estadoPago(p){const c=p.citaId?byId("citas",p.citaId):null,cl=byId("clientes",p.clienteId)||{};return estadoDeDireccion((c&&c.direccion)||"")||estadoDeDireccion(cl.direccion||"")}
+function resumenMes(pagos){const r={prop:0,nProp:0,WA:0,OR:0,sin:0,sinL:[]};pagos.forEach(p=>{const v=num(p.monto)+num(p.propina);if(num(p.propina)){r.prop+=num(p.propina);r.nProp++}const e=estadoPago(p);if(e)r[e]+=v;else{r.sin+=v;r.sinL.push(p)}});return r}
 function vCobros(){
   const t=today(); if(!pagoMes)pagoMes=mesKey(t);
   const meses=[...new Set([mesKey(t),...S.pagos.map(p=>mesKey(p.fecha))])].filter(Boolean).sort().reverse();
@@ -804,6 +808,8 @@ function vCobros(){
   const porCobrar=deben.reduce((a,c)=>a+saldoCita(c),0);
   let h='<div class="section"><h2><span style="font-size:22px">Cobros</span><button type="button" class="btn sm pri" data-act="newPago">+ Registrar pago</button></h2></div>';
   h+='<div class="tiles"><div class="tile gold"><span class="k">Cobrado · '+esc(fDate(pagoMes+"-01",{month:"long"}))+'</span><span class="v">'+money(total)+'</span>'+(propinas?'<span class="s" style="font-size:12px">incluye '+money(propinas)+' de propinas</span>':"")+'</div><div class="tile"><span class="k">Por cobrar</span><span class="v" style="color:'+(porCobrar>0?"var(--warn)":"inherit")+'">'+money(porCobrar)+'</span></div></div>';
+  if(pagos.length){const r=resumenMes(pagos),mesN=fDate(pagoMes+"-01",{month:"long"});
+    h+='<div class="section"><h2>Resumen de '+esc(mesN)+'</h2><div class="kv"><div><span>Propinas'+(r.nProp?' <span class="s" style="color:var(--muted)">· '+r.nProp+' pago'+(r.nProp>1?"s":"")+'</span>':"")+'</span><span style="color:var(--ok)">'+money(r.prop)+'</span></div><div><span>Washington</span><span>'+money(r.WA)+'</span></div><div><span>Oregon</span><span>'+money(r.OR)+'</span></div>'+(r.sin?'<button type="button" class="kvbtn" data-act="sinEstado" data-id="'+pagoMes+'"><span>Sin dirección <span class="s" style="color:var(--warn)">· '+r.sinL.length+' por revisar ›</span></span><span>'+money(r.sin)+'</span></button>':"")+'</div><p class="note">Incluye propinas. El estado sale de la dirección de la cita o del cliente.</p></div>'}
   h+='<div class="section"><h2>Pendientes de pago</h2>'+(deben.length?'<div class="list">'+deben.map(c=>citaRow(c,true)).join("")+'</div><p class="note">Toca una cita para copiar el mensaje de cobro y mandarlo desde tu teléfono o tu banco.</p>':'<div class="empty">Nadie te debe. Todo cobrado.</div>')+'</div>';
   h+='<div class="section"><h2>Pagos recibidos</h2><div class="chips">'+meses.map(m=>'<button type="button" class="chip '+(m===pagoMes?"on":"")+'" data-act="pagoMes" data-id="'+m+'">'+esc(fDate(m+"-01",{month:"short",year:"numeric"}))+'</button>').join("")+'</div>';
   if(Object.keys(porMetodo).length)h+='<div class="kv">'+Object.entries(porMetodo).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div><span>'+esc(k)+'</span><span>'+money(v)+'</span></div>').join("")+'</div>';
@@ -1721,6 +1727,7 @@ const ACT={
   cancelMsgEn:id=>copyText(msgCancel(byId("citas",id),"en")),cancelMsgEs:id=>copyText(msgCancel(byId("citas",id),"es")),
   reactivar:async id=>{const c=byId("citas",id);if(await askConfirm("¿Volver a poner esta cita como programada?","Sí, reactivar")){const n=Object.assign({},c,{estado:"programada"});delete n.motivoCancel;delete n.notaCancel;delete n.canceladaEn;await save("citas",n);toast("Cita reactivada");verCita(id)}},
   acciones:()=>acciones(),
+  sinEstado:m=>{const L=resumenMes(S.pagos.filter(p=>mesKey(p.fecha)===m)).sinL;openSheet("Pagos sin dirección",'<p class="note" style="margin:0 0 10px">No sé si estos trabajos fueron en Washington u Oregon. Agrega la dirección (con ciudad o código postal) a la cita o al cliente y se acomodan solos.</p><div class="list">'+L.map(p=>{const c=p.citaId?byId("citas",p.citaId):null;return '<button type="button" class="row" data-act="'+(c?"verCita":"verCliente")+'" data-id="'+(c?c.id:p.clienteId)+'"><div class="main"><span class="t">'+esc(cliNombre(p.clienteId))+'</span><span class="s">'+esc(fDate(p.fecha))+' · '+(c?"abrir la cita":"abrir el cliente")+'</span></div><div class="r"><b>'+money(num(p.monto)+num(p.propina))+'</b></div></button>'}).join("")+'</div>')},
   caminoEn:id=>caminoSheet(id,"en"),caminoEs:id=>caminoSheet(id,"es"),
   caminoMin:v=>{const [id,lang,m]=v.split("|");const c=byId("citas",id);if(!c)return;const txt=msgCamino(c,lang,num(m));marcarPaso(id,"camino",false);closeSheet();mandarSMS(c.clienteId,txt)},
   verLluvia:id=>verLluvia(id),

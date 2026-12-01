@@ -94,3 +94,18 @@ export function costoProductos(key, cot) {
   const c = costoKit(cot), t = TAMANO(key);
   return Math.round(ks.reduce((a, [kit, m]) => a + c[kit] * m * (CRECE.includes(kit) ? t : 1), 0) * 100) / 100;
 }
+
+// estado (WA u OR) a partir de una dirección: código postal, abreviatura o ciudad
+const CIUDADES_WA=["vancouver","camas","washougal","battle ground","ridgefield","la center","brush prairie","hazel dell","orchards","felida","salmon creek","yacolt","woodland","kalama","longview","kelso","amboy","hockinson","minnehaha","mount vista","mt vista"];
+const CIUDADES_OR=["portland","beaverton","gresham","hillsboro","tigard","tualatin","lake oswego","west linn","oregon city","milwaukie","happy valley","clackamas","sherwood","wilsonville","troutdale","fairview","wood village","gladstone","canby","forest grove","cornelius","aloha","damascus","sandy","scappoose","st helens","st. helens","king city","durham","boring","estacada","molalla","newberg","mcminnville","salem"];
+export function estadoDeDireccion(txt) {
+  const t = String(txt || ""); if (!t.trim()) return "";
+  const z = t.match(/\b(9[78]\d{3}|99\d{3})(?:-\d{4})?\b/); if (z) return z[1].startsWith("97") ? "OR" : "WA";
+  const ab = t.match(/,\s*(WA|OR|Washington|Oregon)\b/i) || t.match(/\b(WA|OR)\s*$/i) || t.match(/\b(WA|OR)\s+\d/i);
+  if (ab) return /^(WA|Washington)$/i.test(ab[1]) ? "WA" : "OR";
+  const l = " " + t.toLowerCase().replace(/[^a-z. ]+/g, " ").replace(/\s+/g, " ") + " ";
+  if (CIUDADES_WA.some(c => l.includes(" " + c + " "))) return "WA";
+  if (CIUDADES_OR.some(c => l.includes(" " + c + " "))) return "OR";
+  if (/\boregon\b/i.test(t)) return "OR";
+  return "";
+}
