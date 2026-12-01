@@ -443,7 +443,9 @@ function vReportes(){const y0=toD(today()).getFullYear();if(!REP_Y)REP_Y=y0;cons
   h+=tablaEstados(y);
   const tc=topClientes(y);
   h+='<div class="card"><h2>Tus clientes más valiosos</h2>'+(tc.length?'<div class="list">'+tc.map((c,i)=>'<div class="row"><div><div class="t">'+(i+1)+'. '+esc(c.nombre)+(c.mem?' <span class="s" style="color:var(--ok)">· membresía</span>':"")+'</div><div class="s">'+c.n+' servicio'+(c.n!==1?"s":"")+(c.ult?' · último '+esc(fDate(c.ult)):"")+'</div></div><div class="r"><b>'+money0(c.tot)+'</b></div></div>').join("")+'</div><p class="note">Ofréceles membresía a los que vienen seguido y no la tienen, y trátalos con prioridad.</p>':'<div class="empty">Todavía no hay cobros en '+y+'.</div>')+'</div>';
-  h+='<div class="card"><h2>Reporte para tu contador</h2><p class="note" style="margin-top:0">Tu año '+y+' acomodado como el formulario de impuestos del IRS para negocios (Schedule C): ingresos, gastos por línea, millas y pagos estimados. En inglés, para tu contador.</p><div class="btns"><button class="btn pri" data-a="repPDF" data-v="'+y+'">Descargar PDF '+y+'</button></div></div>';
+  {const mesAct=today().slice(0,7);const meses=[];for(let m=1;m<=12;m++){const k=y+"-"+String(m).padStart(2,"0");if(k<=mesAct)meses.push(k)}if(!REP_M||!REP_M.startsWith(String(y)))REP_M=meses[meses.length-1]||mesAct;
+   h+='<div class="card"><h2>Reporte completo para sacar cuentas</h2><p class="note" style="margin-top:0">Todo junto en un PDF: lo que entró (con propinas y por estado), cada gasto por categoría, millas, ganancia e impuestos estimados, y la lista de cada pago y cada gasto. Para imprimir, guardar o mandar a tu contador.</p><div class="f"><label for="rp_m">Mes</label><select id="rp_m" data-a2="repM">'+meses.slice().reverse().map(k=>'<option value="'+k+'" '+(k===REP_M?"selected":"")+'>'+new Date(+k.slice(0,4),+k.slice(5)-1,1).toLocaleDateString("es-US",{month:"long",year:"numeric"})+'</option>').join("")+'</select></div><div class="btns"><button class="btn pri" data-a="repMes">Descargar el mes</button><button class="btn" data-a="repAno" data-v="'+y+'">Descargar todo '+y+'</button></div></div>'}
+  h+='<div class="card"><h2>Reporte para tu contador (en inglés)</h2><p class="note" style="margin-top:0">Tu año '+y+' acomodado como el formulario de impuestos del IRS para negocios (Schedule C): ingresos, gastos por línea, millas y pagos estimados. En inglés, para tu contador.</p><div class="btns"><button class="btn pri" data-a="repPDF" data-v="'+y+'">Descargar PDF '+y+'</button></div></div>';
   return h}
 // ---------- PDF ----------
 const WIN={0x2013:0x96,0x2014:0x97,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x20AC:0x80};
@@ -480,6 +482,75 @@ function reporteContador(y){const cfg=C(),k=calcular({a:y+"-01-01",b:y+"-12-31"}
   for(let i=0;i<12;i++){const a=y+"-"+pad(i+1)+"-01",b=y+"-"+pad(i+1)+"-31",km=calcular({a,b});if(!km.cobrado&&!km.gastoTot)continue;T(58,Y,MN[i],10);R(380,Y,money(km.ingreso),10);R(466,Y,money(km.gastoTot),10);R(552,Y,money(km.ingreso-km.gastoTot),10);nl(14)}
   nl(14);T(50,Y,"Estimates generated from AutoLuxuries records. Receipts are saved in the AL Numbers app.",9,false,true);nl(12);T(50,Y,"Please review with your tax professional before filing.",9,false,true);
   return hacerPDF(pages)}
+// ---------- reporte completo (mes o año): entradas, gastos, millas, ganancia e impuestos ----------
+let REP_M=null;
+function reporteCompleto(a,b,titulo,sub){const cfg=C(),k=calcular({a,b}),neg=S.negocio||{};const pages=[];let ops=[];pages.push(ops);let y=740;
+  const T=(x,yy,t,sz,bo,g)=>ops.push((g?"0.42 0.45 0.48 rg":"0.04 0.04 0.04 rg")+" BT /"+(bo?"F2":"F1")+" "+sz+" Tf "+x.toFixed(1)+" "+yy.toFixed(1)+" Td ("+pdfStr(t)+") Tj ET");
+  const R=(xr,yy,t,sz,bo,g)=>T(xr-anchoTxt(t,sz,bo),yy,t,sz,bo,g);
+  const cut=(t,w,sz)=>{t=String(t||"");if(anchoTxt(t,sz)<=w)return t;while(t.length>1&&anchoTxt(t+"…",sz)>w)t=t.slice(0,-1);return t+"…"};
+  const line=yy=>ops.push("0.88 0.89 0.9 RG 0.6 w 40 "+yy+" m 572 "+yy+" l S");
+  const nueva=()=>{ops=[];pages.push(ops);y=750;T(40,y,"AutoLuxuries · "+titulo+" (continúa)",10,true,true);y-=26};
+  const need=h=>{if(y-h<60)nueva()};
+  const sec=t=>{need(60);y-=6;T(40,y,t,13,true);y-=8;ops.push("0.04 0.04 0.04 RG 1.2 w 40 "+y+" m 572 "+y+" l S");y-=18};
+  const row=(t,v,o)=>{o=o||{};need(18);T(o.ind?58:46,y,t,o.sz||10,o.b,o.g);R(566,y,v,o.sz||10,o.b,o.g);y-=7;line(y);y-=11};
+  const nomCli=id=>(S.clientes.find(c=>c.id===id)||{}).nombre||"";
+  // encabezado
+  ops.push("0.04 0.04 0.04 rg 0 712 612 80 re f");ops.push("1 1 1 rg BT /F2 20 Tf 40 752 Td ("+pdfStr("AutoLuxuries")+") Tj ET");ops.push("0.75 0.75 0.75 rg BT /F1 10 Tf 40 734 Td ("+pdfStr("Auto Detailing · Vancouver, WA & Portland, OR")+") Tj ET");
+  ops.push("1 1 1 rg BT /F2 15 Tf "+(572-anchoTxt(titulo,15,true)).toFixed(1)+" 748 Td ("+pdfStr(titulo)+") Tj ET");ops.push("0.75 0.75 0.75 rg BT /F1 10 Tf "+(572-anchoTxt(sub,10)).toFixed(1)+" 734 Td ("+pdfStr(sub)+") Tj ET");
+  y=680;
+  const box=(x,w,kk,v,dark,col)=>{ops.push((dark?"0.04 0.04 0.04":"0.96 0.965 0.97")+" rg "+x+" "+(y-34)+" "+w+" 52 re f");ops.push((dark?"0.75 0.75 0.75":"0.42 0.45 0.48")+" rg BT /F1 9 Tf "+(x+12)+" "+(y+2)+" Td ("+pdfStr(kk)+") Tj ET");ops.push((dark?"1 1 1":(col||"0.04 0.04 0.04"))+" rg BT /F2 16 Tf "+(x+12)+" "+(y-22)+" Td ("+pdfStr(v)+") Tj ET")};
+  box(40,170,"Entró de dinero",money(k.cobrado),true);box(221,170,"Gastos",money(k.gastoTot));box(402,170,"Ganancia antes de impuestos",money(k.ganancia),false,k.ganancia<0?"0.7 0.15 0.1":null);y-=60;
+  box(40,170,"Propinas",money(k.propinas));box(221,170,"Impuestos estimados",money(k.impuestos));box(402,170,"Te queda libre",money(k.libre),true);y-=62;
+  // ingresos
+  const pe={WA:0,OR:0,sin:0},met={};k.pagos.forEach(p=>{const v=num(p.monto)+num(p.propina),e=estadoPago(p);if(e)pe[e]+=v;else pe.sin+=v;const m=p.metodo||"Otro";met[m]=(met[m]||0)+v});
+  sec("1. Entradas de dinero");
+  row("Total cobrado ("+k.pagos.length+" pago"+(k.pagos.length===1?"":"s")+")",money(k.cobrado),{b:true});
+  row("Servicios",money(k.cobrado-k.propinas),{ind:true});row("Propinas",money(k.propinas),{ind:true});
+  if(k.sales)row("Impuesto de venta cobrado (no es tuyo, se le paga al estado)",money(k.sales),{ind:true,g:true});
+  row("Trabajos en Washington",money(pe.WA),{ind:true});row("Trabajos en Oregon",money(pe.OR),{ind:true});if(pe.sin)row("Sin dirección (no se sabe el estado)",money(pe.sin),{ind:true,g:true});
+  Object.entries(met).sort((x,z)=>z[1]-x[1]).forEach(([m,v])=>row("Cobrado por "+m,money(v),{ind:true,g:true}));
+  // gastos
+  sec("2. Gastos del negocio");const cats={};k.gastos.forEach(g=>{const c=g.categoria||"Otro";cats[c]=cats[c]||{n:0,t:0};cats[c].n++;cats[c].t+=num(g.monto)});
+  if(!k.gastos.length)row("No hay gastos anotados en este periodo","$0.00",{g:true});
+  Object.entries(cats).sort((x,z)=>z[1].t-x[1].t).forEach(([c,v])=>row(c+"  ("+v.n+")",money(v.t)));
+  row("Total de gastos",money(k.gastoTot),{b:true});
+  if(cfg.metodoAuto==="millas"&&k.gastos.some(g=>AUTO_CATS.includes(g.categoria)))row("Gasolina y mantenimiento no se deducen porque usas la deducción por millas",money(k.gastos.filter(g=>AUTO_CATS.includes(g.categoria)).reduce((x,g)=>x+num(g.monto),0)),{ind:true,g:true});
+  // millas
+  sec("3. Millas de trabajo");row("Millas anotadas",String(Math.round(k.mi))+" mi");
+  if(cfg.metodoAuto==="millas")row("Deducción por millas (tarifa estándar del IRS)",money(k.dedMillas),{b:true});else row("Usas gastos reales del vehículo (gasolina y mantenimiento) en lugar de millas","",{g:true});
+  // ganancia e impuestos
+  sec("4. Ganancia e impuestos estimados");
+  row("Ingreso del negocio",money(k.ingreso));row("- Gastos deducibles",money(k.gastoDeducible),{ind:true});if(k.dedMillas)row("- Deducción por millas",money(k.dedMillas),{ind:true});
+  row("Ganancia que paga impuestos",money(k.gravable),{b:true});
+  if(k.se)row("Seguro Social y Medicare (self-employment tax)",money(k.se),{ind:true});row("Impuesto federal sobre la renta ("+cfg.pctRenta+"% estimado)",money(k.renta),{ind:true});
+  if(k.boE)row("B&O del estado de Washington",money(k.boE),{ind:true});if(k.boC)row("B&O de la ciudad",money(k.boC),{ind:true});
+  row("Total de impuestos estimados",money(k.impuestos),{b:true});
+  const ap=S.apartados.filter(x=>enR({a,b},x.fecha)).reduce((t,x)=>t+num(x.monto),0),pg=S.impuestos.filter(x=>enR({a,b},x.fecha)).reduce((t,x)=>t+num(x.monto),0);
+  row("Apartado para impuestos en este periodo",money(ap),{ind:true,g:true});row("Pagado al IRS en este periodo",money(pg),{ind:true,g:true});
+  row("Te queda libre (después de gastos e impuestos)",money(k.libre),{b:true});
+  if(pe.OR)row("Ojo: Oregon puede cobrar impuesto por lo que ganas allá ("+money(pe.OR)+"). Revísalo con tu contador.","",{g:true,sz:9});
+  // detalle de entradas
+  const cab=(cols)=>{need(40);ops.push("0.95 0.95 0.95 rg 40 "+(y-6)+" 532 20 re f");cols.forEach(([x,t,r])=>r?R(x,y,t,8.5,true):T(x,y,t,8.5,true));y-=22};
+  sec("5. Cada entrada de dinero");const pagos=k.pagos.slice().sort((x,z)=>(x.fecha||"").localeCompare(z.fecha||""));
+  const cP=[[46,"Fecha"],[92,"Cliente"],[200,"Concepto"],[350,"Método"],[408,"Edo."],[468,"Cobro",1],[516,"Propina",1],[566,"Total",1]];cab(cP);
+  pagos.forEach(p=>{if(y<70){nueva();cab(cP)}const e=estadoPago(p),c=p.citaId?S.citas.find(x=>x.id===p.citaId):null;
+    T(46,y,fDate(p.fecha,{day:"numeric",month:"short"}),9);T(92,y,cut(nomCli(p.clienteId),102,9),9);T(200,y,cut(String((c&&c.servicio)||p.concepto||"Servicio").replace(/.*Jobber.*/i,"Servicio"),144,9),9);T(350,y,cut(p.metodo||"",54,9),9);T(408,y,e||"—",9,!!e,!e);
+    R(468,y,money(p.monto),9);R(516,y,num(p.propina)?money(p.propina):"—",9,false,!num(p.propina));R(566,y,money(num(p.monto)+num(p.propina)),9,true);y-=7;line(y);y-=12});
+  // detalle de gastos
+  sec("6. Cada gasto");const gs=k.gastos.slice().sort((x,z)=>(x.fecha||"").localeCompare(z.fecha||""));
+  const cG=[[46,"Fecha"],[96,"Categoría"],[250,"Descripción"],[470,"Recibo"],[566,"Monto",1]];
+  if(gs.length){cab(cG);gs.forEach(g=>{if(y<70){nueva();cab(cG)}T(46,y,fDate(g.fecha,{day:"numeric",month:"short"}),9);T(96,y,cut(g.categoria||"",148,9),9);T(250,y,cut(g.desc||"",214,9),9);T(470,y,g.recibo?"Sí":"No",9,false,!g.recibo);R(566,y,money(g.monto),9,true);y-=7;line(y);y-=12})}
+  else row("No hay gastos anotados","",{g:true});
+  need(40);y-=8;T(40,y,"Impuestos estimados con tus ajustes de AL Números; no sustituyen a tu contador. Edo.: WA = Washington, OR = Oregon, — = sin dirección.",8,false,true);y-=12;
+  T(40,y,"Hecho el "+fDate(today(),{day:"numeric",month:"long",year:"numeric"})+(neg.telefono?"  ·  "+neg.telefono:""),8,false,true);
+  return hacerPDF(pages)}
+async function bajarCompleto(tipo,v){let a,b,titulo,sub,name;const t=today();
+  if(tipo==="mes"){const [yy,mm]=v.split("-").map(Number);a=v+"-01";b=v+"-"+String(new Date(yy,mm,0).getDate()).padStart(2,"0");titulo="Reporte de "+new Date(yy,mm-1,1).toLocaleDateString("es-US",{month:"long",year:"numeric"}).replace(/^./,x=>x.toUpperCase());name="AutoLuxuries-Reporte-"+v+".pdf"}
+  else{a=v+"-01-01";b=v+"-12-31";titulo="Reporte del año "+v;name="AutoLuxuries-Reporte-"+v+".pdf"}
+  sub=b>=t&&a<=t?"Hasta el "+fDate(t,{day:"numeric",month:"long"}):"Periodo completo";
+  const bytes=reporteCompleto(a,b,titulo,sub);const file=new File([bytes],name,{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}return}
+  const url=URL.createObjectURL(file);const el=document.createElement("a");el.href=url;el.download=name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 async function bajarReporte(y){const bytes=reporteContador(y);const name="AutoLuxuries-Tax-Summary-"+y+".pdf";const file=new File([bytes],name,{type:"application/pdf"});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}return}
   const url=URL.createObjectURL(file);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
@@ -574,6 +645,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
   else if(a==="delApartado"){if(confirm("¿Borrar este registro?")){await deleteDoc(doc(fs,"apartados",v));toast("Borrado")}}
   else if(a==="repY"){REP_Y=num(v);render()}
   else if(a==="repPDF")bajarReporte(num(v));
+  else if(a==="repMes"){const sel=$("#rp_m");bajarCompleto("mes",(sel&&sel.value)||REP_M)}
+  else if(a==="repAno")bajarCompleto("ano",String(v));
   else if(a==="newGasto")formGasto();
   else if(a==="apps")sheet("Tus apps",appsHTML("numeros","../"));
   else if(a==="editGasto")formGasto(v);
