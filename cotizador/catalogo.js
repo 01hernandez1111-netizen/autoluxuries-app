@@ -148,13 +148,8 @@ false
 "Otro",
 false
 ],
-[
-"x-shampoo",
-"Extra – Seat Shampoo & Extraction",
-35,
-"Otro",
-false
-],
+["x-shampoo", "Extra – Seat Shampoo & Extraction (per seat)", 30, "Otro", false],
+["x-shampoo-all", "Extra – Shampoo & Extraction, All Seats", 120, "Otro", false],
 [
 "x-wax",
 "Extra – Wax Application",

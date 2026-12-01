@@ -79,7 +79,7 @@ function kitsDe(key) {
   return ({
     paint: [["ext", 1], ["pulido", 1]], ceramic: [["ext", 1], ["pulido", 1], ["ceramico", 1]], custom: [["int", .5], ["ext", .5]],
     wheel: [["rines", 1]], "boat-int": [["int", 1.3]], "x-pet": [["int", .15]], "x-petstain": [["extraccion", 1]],
-    "x-shampoo": [["extraccion", .3]], "x-wax": [["cera", 1]], "x-carnauba": [["cera", 1]], "x-engine": [["motor", 1]],
+    "x-shampoo": [["extraccion", .3]], "x-shampoo-all": [["extraccion", 1.2]], "x-wax": [["cera", 1]], "x-carnauba": [["cera", 1]], "x-engine": [["motor", 1]],
     "x-vacuum": [["int", .1]], "x-mold": [["moho", 1]]
   })[k] || null;
 }

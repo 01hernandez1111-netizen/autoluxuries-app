@@ -274,9 +274,9 @@ window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});wi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201d";
-import { CATALOGO } from "./catalogo.js?v=20261201d";
-import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201d";
+import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201e";
+import { CATALOGO } from "./catalogo.js?v=20261201e";
+import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201e";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fbApp = initializeApp({apiKey:"AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",authDomain:"autoluxuries.firebaseapp.com",projectId:"autoluxuries",storageBucket:"autoluxuries.firebasestorage.app",messagingSenderId:"315079290347",appId:"1:315079290347:web:2f9f470fae7721bce73dae"});
@@ -321,7 +321,7 @@ const META={
  "paint":{h:6,p:25,a:"ext"},"ceramic":{h:10,p:120,a:"ext"},"custom":{h:3,p:10,a:"ambos"},"wheel":{h:1.5,p:12,a:"x"},
  "boat-wash":{ft:{rate:8,min:150,h:.08,p:.4},a:"ext"},"boat-wax":{ft:{rate:20,min:300,h:.2,p:1},a:"ext"},"boat-int":{h:3,p:15,a:"int"},
  "rv-wash":{ft:{rate:5,min:150,h:.06,p:.3},a:"ext"},"rv-wax":{ft:{rate:12,min:300,h:.15,p:.8},a:"ext"},"rv-full":{ft:{rate:16,min:400,h:.22,p:1.2},a:"ambos"},
- "x-pet":{h:.75,p:2,a:"x"},"x-petstain":{h:1.25,p:5,a:"x"},"x-shampoo":{h:.5,p:4,a:"x"},"x-wax":{h:.75,p:6,a:"x"},"x-carnauba":{h:.5,p:6,a:"x"},"x-engine":{h:1,p:6,a:"x"},"x-vacuum":{h:.75,p:1,a:"int"},"x-mold":{h:1,p:8,a:"x"},
+ "x-pet":{h:.75,p:2,a:"x"},"x-petstain":{h:1.25,p:5,a:"x"},"x-shampoo":{h:.5,p:4,a:"x"},"x-shampoo-all":{h:2,p:16,a:"x"},"x-wax":{h:.75,p:6,a:"x"},"x-carnauba":{h:.5,p:6,a:"x"},"x-engine":{h:1,p:6,a:"x"},"x-vacuum":{h:.75,p:1,a:"int"},"x-mold":{h:1,p:8,a:"x"},
  "fab-front":{h:.75,p:15,a:"x"},"fab-seats-car":{h:1,p:25,a:"x"},"fab-seats-suv":{h:1.25,p:30,a:"x"},"fab-seats-3row":{h:1.5,p:38,a:"x"},
  "fab-seats-car-ai":{h:3,p:33,a:"x"},"fab-seats-suv-ai":{h:3.75,p:40,a:"x"},"fab-seats-3row-ai":{h:4.5,p:50,a:"x"},
  "fab-pkg-car":{h:1.75,p:45,a:"x"},"fab-pkg-suv":{h:2.25,p:55,a:"x"},"fab-pkg-3row":{h:3,p:70,a:"x"},
@@ -333,7 +333,7 @@ function servs(){const out=CATALOGO.map(([k,n,p,c,desde])=>{const d=byId("servic
   S.servicios.forEach(s=>{if(s.nombre&&s.activo!==false&&!String(s.id).startsWith("web-"))out.push(Object.assign({},s,{key:keyOf(s)}))});return out}
 function servByKey(k){return servs().find(s=>s.key===k)}
 // tus clientes de siempre conservan el precio anterior
-const CAMBIOS_PRECIO=[{desde:"2026-12-01",ant:{"Interior Detail – Car / Sedan":135,"Interior Detail – SUV":165,"Interior Detail – Truck":165,"Extra – Pet Hair Removal":35,"Extra – Pet Hair + Stain Removal":70,"Extra – Seat Shampoo & Extraction":15}}];
+const CAMBIOS_PRECIO=[{desde:"2026-12-01",ant:{"Interior Detail – Car / Sedan":135,"Interior Detail – SUV":165,"Interior Detail – Truck":165,"Extra – Pet Hair Removal":35,"Extra – Pet Hair + Stain Removal":70,"Extra – Seat Shampoo & Extraction (per seat)":15,"Extra – Seat Shampoo & Extraction":15}}];
 function precioAnterior(nombre,cid){if(!cid||cid==="__nuevo")return null;for(const ch of CAMBIOS_PRECIO){if(ch.ant[nombre]==null)continue;const ok=S.citas.some(c=>c.clienteId===cid&&c.estado==="completada"&&c.fecha&&c.fecha<ch.desde);if(ok)return ch.ant[nombre]}return null}
 // promedio real de horas de tus trabajos completados (solo citas con un servicio)
 let PROM=null;
@@ -430,7 +430,7 @@ function jobsHTML(k){const det=detectados();if(!det.length)return (W.quiere||W.n
   return h+'</div>'}
 function sugerencias(){const w=W,i=w.insp,tiene=k=>w.items.some(x=>x.key===k),out=[];const add=(k,c,por)=>{const s=servByKey(k);if(s&&!tiene(k))out.push([k,c||1,s,por])};
   if(i.mascotas==="poco")add("x-pet",1,"pelo de mascota");if(i.mascotas==="mucho")add(i.manchas!=="no"?"x-petstain":"x-pet",1,"mucho pelo de mascota");
-  if(i.manchas==="algunas")add("x-shampoo",2,"manchas");if(i.manchas==="muchas")add("x-shampoo",5,"muchas manchas");
+  if(i.manchas==="algunas")add("x-shampoo",2,"manchas");if(i.manchas==="muchas")add("x-shampoo-all",1,"muchas manchas");
   if(i.moho!=="no")add("x-mold",i.moho==="ambos"?2:1,"moho o lama");
   if(i.pintura==="rayones")add("paint",1,"rayones en la pintura");
   detectados(w).filter(j=>j.serv).forEach(j=>add(servDeJob(j,w),1,"lo que escribiste"));if(i.pintura==="opaca"&&!tiene("paint"))add("x-wax",1,"pintura opaca");
