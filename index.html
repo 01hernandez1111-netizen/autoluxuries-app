@@ -369,6 +369,11 @@ label.btn.hero-pri{cursor:pointer}
 </style>
 </head>
 <body>
+<script>
+// Si algo falla al abrir, se muestra el aviso con un botón para reparar (borra la copia guardada y recarga)
+(function(){var shown=false;function show(m){if(shown)return;shown=true;var d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9999;background:#fff;border:1px solid #e5e5e5;border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.15);font:15px -apple-system,system-ui,sans-serif;color:#0a0a0a";d.innerHTML='<b style="display:block;font-size:17px;margin-bottom:6px">La app no cargó bien</b><span style="color:#666">Toca Reparar para bajar la versión nueva. Tus datos no se borran.</span><div style="font-size:12px;color:#999;margin-top:8px;word-break:break-word">'+String(m||"").replace(/[<>&]/g,"")+'</div><button type="button" style="margin-top:12px;width:100%;min-height:46px;border:0;border-radius:12px;background:#0a0a0a;color:#fff;font-weight:700;font-size:16px">Reparar</button>';d.querySelector("button").onclick=function(){var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}catch(e){}Promise.all(p).catch(function(){}).then(function(){location.replace(location.pathname+"?r="+Date.now()+location.hash)})};(document.body||document.documentElement).appendChild(d)}
+window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;var m=r&&(r.message||String(r));if(m&&/import|export|module|Syntax|undefined|not a function|null/i.test(m))show(m)});})();
+</script>
 <div class="login hidden" id="login"><form id="loginForm" novalidate><div class="logo">Auto<span>Luxuries</span></div><small>Auto Detailing · Control</small><div class="f"><label for="lg_e">Correo</label><input id="lg_e" type="email" autocomplete="username" required></div><div class="f"><label for="lg_p">Contraseña</label><input id="lg_p" type="password" autocomplete="current-password" required></div><div class="err" id="lg_err"></div><button class="go" type="submit" id="lg_btn">Entrar</button><button class="lnk2" type="button" id="lg_reset">Olvidé mi contraseña</button></form></div>
 <div class="app" id="appwrap">
   <header class="top">
@@ -384,7 +389,7 @@ label.btn.hero-pri{cursor:pointer}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PRODUCTOS_DEF, usoKits, estadoDeDireccion } from "./cotizador/costos.js";
+import { PRODUCTOS_DEF, usoKits, estadoDeDireccion } from "./cotizador/costos.js?v=20261201b";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection as fsCol, doc as fsDoc, setDoc, deleteDoc, onSnapshot as fsSnap, query as fsQuery, where as fsWhere } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",

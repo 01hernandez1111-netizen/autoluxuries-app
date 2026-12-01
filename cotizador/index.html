@@ -265,13 +265,18 @@ main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
+<script>
+// Si algo falla al abrir, se muestra el aviso con un botón para reparar (borra la copia guardada y recarga)
+(function(){var shown=false;function show(m){if(shown)return;shown=true;var d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9999;background:#fff;border:1px solid #e5e5e5;border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.15);font:15px -apple-system,system-ui,sans-serif;color:#0a0a0a";d.innerHTML='<b style="display:block;font-size:17px;margin-bottom:6px">La app no cargó bien</b><span style="color:#666">Toca Reparar para bajar la versión nueva. Tus datos no se borran.</span><div style="font-size:12px;color:#999;margin-top:8px;word-break:break-word">'+String(m||"").replace(/[<>&]/g,"")+'</div><button type="button" style="margin-top:12px;width:100%;min-height:46px;border:0;border-radius:12px;background:#0a0a0a;color:#fff;font-weight:700;font-size:16px">Reparar</button>';d.querySelector("button").onclick=function(){var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}catch(e){}Promise.all(p).catch(function(){}).then(function(){location.replace(location.pathname+"?r="+Date.now()+location.hash)})};(document.body||document.documentElement).appendChild(d)}
+window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;var m=r&&(r.message||String(r));if(m&&/import|export|module|Syntax|undefined|not a function|null/i.test(m))show(m)});})();
+</script>
 <div id="app"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js";
-import { CATALOGO } from "./catalogo.js";
-import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js";
+import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201b";
+import { CATALOGO } from "./catalogo.js?v=20261201b";
+import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201b";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fbApp = initializeApp({apiKey:"AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",authDomain:"autoluxuries.firebaseapp.com",projectId:"autoluxuries",storageBucket:"autoluxuries.firebasestorage.app",messagingSenderId:"315079290347",appId:"1:315079290347:web:2f9f470fae7721bce73dae"});

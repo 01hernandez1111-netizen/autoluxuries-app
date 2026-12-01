@@ -1,5 +1,5 @@
 // Service worker de AutoLuxuries: la app abre sin señal y se actualiza sola al abrirla con internet.
-const VERSION = "al-v48";
+const VERSION = "al-v49";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
@@ -10,7 +10,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   // La app misma: primero internet (para recibir mejoras), si no hay señal usa la copia guardada
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); return r; })
+    e.respondWith(fetch(req,{cache:"no-cache"}).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); return r; })
       .catch(() => caches.match(req).then(r => r || caches.match("./index.html"))));
     return;
   }
