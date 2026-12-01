@@ -201,6 +201,10 @@ details.fold[open]>summary::after{transform:rotate(180deg)}
 .tbl .th{font-size:12px;font-weight:650;color:var(--muted);border-top:0}
 .tbl .tt{font-weight:700}
 .tbl .okc{color:var(--ok)}
+.pi-row{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.pi-row .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill.warn{background:var(--warn-bg,#FFF4E5);color:var(--warn,#B45309)}.pill.ok{background:var(--ok-bg);color:var(--ok)}
 </style>
 </head>
 <body>
@@ -320,7 +324,7 @@ function consejos(){const cfg=C(),out=[];const r=rango(PER,OFF),k=calcular(r),pr
   if(q){const dias=Math.round((toD(q.vence)-toD(t))/864e5);if(dias<=45){const kq=calcular({a:q.a,b:q.b});const fed=kq.se+kq.renta;const pag=S.impuestos.filter(p=>p.trimestre===q.a.slice(0,4)+"-Q"+q.n).reduce((a,p)=>a+num(p.monto),0);
     if(fed-pag>1)out.push(["warn","🏛️","Faltan "+dias+" días para el pago estimado al IRS (vence el "+fDate(q.vence,{day:"numeric",month:"long"})+"). Para ese trimestre aparta unos <b>"+money0(fed-pag)+"</b>."])}}
   {const ei=estadoImpuestos();if(ei.falta>50)out.push(["warn","🏦","Te faltan <b>"+money0(ei.falta)+"</b> por apartar para impuestos este año (estimado "+money0(ei.est)+", apartado "+money0(ei.ap)+"). Pásalo a tu cuenta de ahorro y anótalo en Impuestos."])}
-  {const ap=alertasPrecio().filter(x=>x.subir&&x.n>=2)[0];if(ap)out.push(["warn","💲","<b>"+esc(ap.nombre)+"</b> te deja "+money0(ap.porHora)+" por hora después de productos y millas. Considera subirlo unos "+money0(ap.subir)+"."])}
+  {const ap=preciosIdeales().filter(x=>x.dif>4&&x.n>=2)[0];if(ap)out.push(["warn","💲","<b>"+esc(ap.nombre)+"</b> te deja unos "+money0(ap.netH)+" por hora limpio. Para llegar a tu meta, cóbralo unos "+money0(ap.ideal)+" (sube "+money0(ap.dif)+"). Lo ves en Trabajos."])}
   if(!(S.cot&&S.cot.productos&&S.cot.productos.length))out.push(["info","⚙️","Los costos de productos y herramientas son aproximados. Ve a AL Cotizador → Ajustes y pon lo que tú pagas, así te digo cuánto te deja cada trabajo de verdad."]);
   return out}
 
@@ -578,10 +582,36 @@ function vResumen(){const r=rango(PER,OFF),k=calcular(r),cfg=C();
   const cats={};k.gastos.forEach(g=>cats[g.categoria||"Otro"]=(cats[g.categoria||"Otro"]||0)+num(g.monto));const ce=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
   if(ce.length){const mx=ce[0][1];h+='<details class="fold"><summary>En qué se fue el dinero</summary><div class="card" style="border:0;box-shadow:none;padding-top:0">'+ce.map(([c,v])=>'<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>'+esc(c)+'</span><b>'+money(v)+'</b></div><div class="bar"><i style="width:'+Math.round(v/mx*100)+'%"></i></div></div>').join("")+'</div></details>'}
   return h}
+// ---------- ¿cuánto deberías cobrar? precio ideal por servicio ----------
+function tasasImp(){const cfg=C();const se=cfg.seguroSocial?0.9235*0.153:0;return {t:Math.min(.6,se+(1-se/2)*num(cfg.pctRenta)/100),b:((cfg.boEstado?num(cfg.boEstadoPct):0)+(cfg.boCiudad?num(cfg.boCiudadPct):0))/100}}
+function preciosIdeales(){const cfg=C(),meta=num(cfg.metaHora)||50,tx=tasasImp(),t=today(),desde=addDays(t,-365);
+  const conMi=S.citas.filter(c=>c.estado==="completada"&&S.millas.some(m=>m.citaId===c.id));const miProm=conMi.length?conMi.reduce((a,c)=>a+costoCita(c).mi,0)/conMi.length:20;
+  const out={};
+  S.citas.filter(c=>c.estado==="completada"&&!c.usaMembresia&&c.fecha>=desde&&c.fecha<=t).forEach(c=>{const it=itemsOf(c).filter(x=>x.servicio&&!/jobber/i.test(x.servicio)),n=it.length;if(!n)return;
+    const cc=costoCita(c),mi=cc.mi||miProm,base=itemsOf(c).reduce((a,x)=>a+num(x.precio),0)||1,k=num(c.precio)/base;
+    it.forEach(x=>{const nm=x.servicio,cs=cfgServ(nm),o=out[nm]=out[nm]||{n:0,cob:0,h:0,hReal:0,prod:0,gas:0,herr:0,miReal:0};
+      o.n++;o.cob+=num(x.precio)*k;o.prod+=cs.costo;o.gas+=mi*cMilla()/n;o.herr+=cc.herr/n;if(cc.mi)o.miReal++;
+      if(num(c.horasReales)){o.h+=num(c.horasReales)/n;o.hReal++}else o.h+=cs.horas||3/n})});
+  return Object.entries(out).map(([nombre,o])=>{const H=o.h/o.n,P=o.prod/o.n,G=o.gas/o.n,Hr=o.herr/o.n,cob=o.cob/o.n,Cc=P+G+Hr;
+    const ideal=Math.ceil(((Cc+meta*H/(1-tx.t))/(1-tx.b))/5)*5;const netH=H?((cob*(1-tx.b)-Cc)*(1-tx.t))/H:0;
+    return {nombre,n:o.n,H,P,G,Hr,cob,ideal,netH,dif:ideal-cob,hReal:o.hReal,miReal:o.miReal,meta,tx}}).sort((a,b)=>b.dif-a.dif)}
+function cardPrecioIdeal(){const L=preciosIdeales(),meta=num(C().metaHora)||50;
+  let h='<div class="card"><h2>¿Cuánto deberías cobrar?</h2><p class="note" style="margin-top:0">Precio por servicio para ganar tu meta de '+money0(meta)+' por hora limpio, después de productos, gasolina, herramientas e impuestos. Sale de tus trabajos de los últimos 12 meses.</p>';
+  if(!L.length)return h+'<div class="empty">Cuando completes trabajos en la app de citas, aquí te digo cuánto cobrar por cada servicio.</div></div>';
+  return h+'<div class="list">'+L.map((x,i)=>{const sube=x.dif>4;return '<button type="button" class="row pi-row" data-a="verIdeal" data-v="'+i+'"><div><div class="t">'+esc(x.nombre)+'</div><div class="s">Cobras '+money0(x.cob)+' · tardas '+hTxt(x.H)+' · gastas '+money0(x.P+x.G+x.Hr)+(x.n<3?' · pocos datos':'')+'</div></div><div class="r"><b>'+money0(x.ideal)+'</b><span class="pill '+(sube?"warn":"ok")+'">'+(sube?"Sube "+money0(x.dif):"Vas bien")+'</span></div></button>'}).join("")+'</div><p class="note">Toca un servicio para ver la cuenta completa. Para que sea exacto, usa el cronómetro en cada cita y anota tus millas.</p></div>'}
+const hTxt=h=>{const m=Math.round(h*60),hh=Math.floor(m/60),mm=m%60;return hh?(hh+" h"+(mm?" "+mm+" min":"")):mm+" min"};
+function verIdeal(i){const x=preciosIdeales()[num(i)];if(!x)return;const pago=x.meta*x.H;
+  sheet(x.nombre,'<div class="hero" style="margin-bottom:12px"><div class="k">Deberías cobrar</div><div class="v">'+money0(x.ideal)+'</div><div class="s">Hoy cobras '+money0(x.cob)+' en promedio y te quedan unos '+money0(x.netH)+' por hora limpio</div></div>'+
+   '<div class="kv"><div><span>Tiempo que tardas</span><span>'+hTxt(x.H)+'</span></div><div class="sub"><span>'+(x.hReal?"De "+x.hReal+" trabajo"+(x.hReal>1?"s":"")+" con cronómetro":"Estimado (usa el cronómetro)")+'</span><span></span></div>'+
+   '<div><span>Productos</span><span>'+money(x.P)+'</span></div><div><span>Gasolina</span><span>'+money(x.G)+'</span></div><div class="sub"><span>'+(x.miReal?"De tus millas anotadas":"Calculado con unas 20 millas por trabajo")+'</span><span></span></div><div><span>Herramientas (desgaste)</span><span>'+money(x.Hr)+'</span></div>'+
+   '<div><span>Tu pago: '+hTxt(x.H)+' × '+money0(x.meta)+'/h</span><span>'+money(pago)+'</span></div><div><span>Impuestos aprox.</span><span>'+Math.round(x.tx.t*100)+'% de la ganancia'+(x.tx.b?" + "+(Math.round(x.tx.b*1000)/10)+"% B&O":"")+'</span></div>'+
+   '<div class="tot"><span>Precio ideal</span><span>'+money0(x.ideal)+'</span></div></div>'+
+   (x.dif>4?'<div class="tip warn"><span class="ic">💲</span><div>Te faltan unos <b>'+money0(x.dif)+'</b> por trabajo para llegar a tu meta. Puedes subir el precio, tardar menos o cobrar extras cuando el auto viene muy sucio.</div></div>':'<div class="tip good"><span class="ic">✅</span><div>Con lo que cobras ya llegas a tu meta en este servicio.</div></div>')+
+   '<p class="note">'+x.n+' trabajo'+(x.n>1?"s":"")+' en los últimos 12 meses. La meta por hora se cambia en Ajustes; los productos y la van, en AL Cotizador → Ajustes.</p>')}
 function vTrabajos(){const r=rango(PER,OFF),cfg=C();let h=selPer();
   const cs=S.citas.filter(c=>c.estado==="completada"&&enR(r,c.fecha)).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
   const ps=porServicio(r);
-  {const al=alertasPrecio(),obj=num(C().metaHora)||50;h+='<div class="card"><h2>Alertas de precio</h2>'+(al.length?'<p class="note" style="margin-top:0">Cuánto te deja cada servicio por hora real (cronómetro), ya restando productos y millas. Tu meta: '+money0(obj)+' por hora.</p><div class="list">'+al.map(x=>'<div class="row"><div><div class="t">'+esc(x.nombre)+'</div><div class="s">'+x.n+' trabajo'+(x.n>1?"s":"")+' · '+(Math.round(x.horas*10)/10)+' h en promedio</div></div><div class="r"><b class="'+(x.subir?"neg":"pos")+'">'+money0(x.porHora)+'/h</b>'+(x.subir&&x.n>=2?'<div class="s">súbelo ~'+money0(x.subir)+'</div>':x.subir?'<div class="s">pocos datos</div>':'<div class="s">bien</div>')+'</div></div>').join("")+'</div>':'<p class="note" style="margin:0">Usa el cronómetro en tus citas de la app de citas y pon el costo de productos en Ajustes. Con 2 trabajos de un servicio ya te digo si conviene subirle el precio.</p>')+'</div>'}
+  h+=cardPrecioIdeal();
   const conT=cs.filter(c=>num(c.horasReales)>0),hrs=conT.reduce((a,c)=>a+num(c.horasReales),0),ph=pagoHora();
   h+='<div class="hero"><div class="k">Tu pago por tus horas</div><div class="v">'+money(hrs*ph)+'</div><div class="s">'+(Math.round(hrs*10)/10)+' horas trabajadas × '+money(ph)+' por hora'+(cs.length>conT.length?' · '+(cs.length-conT.length)+' cita'+(cs.length-conT.length>1?"s":"")+' sin tiempo registrado':"")+'</div></div>';
   h+='<div class="card"><h2>Lo que más te dejó</h2>'+(ps.length?'<div class="list">'+ps.map(x=>'<div class="row"><div><div class="t">'+esc(x.nombre)+'</div><div class="s">'+x.n+' trabajo'+(x.n>1?"s":"")+' · cobrado '+money0(x.cobrado)+' · costo '+money0(x.costo)+'</div></div><div class="r"><b>'+money0(x.gan)+'</b><div class="s">'+money0(x.porHora)+'/hora</div></div></div>').join("")+'</div>':'<div class="empty">No hay trabajos completados en este periodo.</div>')+'</div>';
@@ -648,6 +678,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
   else if(a==="repMes"){const sel=$("#rp_m");bajarCompleto("mes",(sel&&sel.value)||REP_M)}
   else if(a==="repAno")bajarCompleto("ano",String(v));
   else if(a==="newGasto")formGasto();
+  else if(a==="verIdeal")verIdeal(v);
   else if(a==="apps")sheet("Tus apps",appsHTML("numeros","../"));
   else if(a==="editGasto")formGasto(v);
   else if(a==="delGasto")borrarGasto(v);
