@@ -348,7 +348,7 @@ function render(){if(!S.ok)return;if(C().pinHash&&!UNLOCKED)return lockScreen();
   const y=window.scrollY;
   $("#app").innerHTML='<header><div class="brand"><b>Mi Dinero</b><small>'+esc(saludo())+'</small></div><div class="hd-r"><button class="hplus" data-a="nuevo" data-v="gasto" aria-label="Anotar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">'+ICON.plus+'</svg>Anotar</button><button class="gear" data-a="ajustes" aria-label="Ajustes">'+svg("gear",1.7)+'</button></div></header><main>'+m+'</main><nav class="tabs">'+[["inicio","Inicio"],["movs","Movimientos"],["pagos","Pagos"],["metas","Metas"]].map(([k,l])=>'<button data-a="tab" data-v="'+k+'" class="'+(TAB===k?"on":"")+'" aria-label="'+l+'">'+svg(k==="inicio"?"inicio":k)+l+'</button>').join("")+'</nav>';
   window.scrollTo(0,y)}
-function saludo(){const h=new Date().getHours();return (h<12?"Buenos días":h<19?"Buenas tardes":"Buenas noches")+" · "+fDate(today(),{weekday:"long",day:"numeric",month:"long"})}
+function saludo(){const h=new Date().getHours();const s=fDate(today(),{weekday:"long",day:"numeric",month:"long"});return s[0].toUpperCase()+s.slice(1)}
 let tm;function later(){clearTimeout(tm);tm=setTimeout(()=>{if(!$("#ov")&&!document.activeElement.matches("input,select"))render();else LATER=true},120)}let LATER=false;
 
 // ---------- hojas ----------
@@ -400,7 +400,7 @@ function verReparto(id){const m=S.p_movs.find(x=>x.id===id);if(!m)return;const r
   r.metas.forEach(x=>add("#2457A6",esc(x.nombre),"Tu meta",x.monto));
   add("#B42318","Extra a "+esc(r.deudaNombre||"tu deuda"),"La de más interés",r.deuda);
   add("#9AA0A6","Libre para gastar","Comida, gasolina, salidas",r.libre);
-  sheet("Cómo repartir "+money(num(m.monto)),'<div class="card"><div class="list split">'+rows.join("")+'</div></div><p class="note">Ahorras '+C().ahorroPct+'% de lo que queda después de cubrir tus pagos. Lo cambias en Ajustes.</p>','<button type="button" class="btn" data-a="noRepartir" data-v="'+id+'">Ahora no</button><button type="button" class="btn pri" data-a="aplicarReparto" data-v="'+id+'">Apartar así</button>')}
+  sheet("Cómo repartir "+money(num(m.monto)),'<div class="card"><div class="list split">'+rows.join("")+'</div></div>'+(r.cuentas>=r.total?'<p class="note">Todo este pago se necesita para lo que vence en los próximos 30 días. Cuando esos pagos estén cubiertos, empiezas a ahorrar de cada pago.</p>':'<p class="note">Ahorras '+C().ahorroPct+'% de lo que queda después de cubrir tus pagos. Lo cambias en Ajustes.</p>'),'<button type="button" class="btn" data-a="noRepartir" data-v="'+id+'">Ahora no</button><button type="button" class="btn pri" data-a="aplicarReparto" data-v="'+id+'">Apartar así</button>')}
 
 function ajustes(){const c=C();
   sheet("Ajustes",'<div class="f"><label for="aj_a">Cuánto ahorrar de cada pago (después de tus pagos)</label><select id="aj_a" name="ahorroPct">'+opt([5,10,15,20,25,30].map(x=>[x,x+"%"]),c.ahorroPct)+'</select></div><div class="f"><label for="aj_d">Extra a deudas</label><select id="aj_d" name="deudaPct">'+opt([0,5,10,15,20].map(x=>[x,x+"%"]),c.deudaPct)+'</select></div><div class="f"><label for="aj_i">Primer colchón de emergencia</label><input id="aj_i" name="inicial" inputmode="decimal" value="'+c.inicial+'"></div><div class="f"><label for="aj_fu">¿De dónde te entra dinero? (separado por comas)</label><input id="aj_fu" name="fuentes" value="'+esc(c.fuentes.join(", "))+'"></div>'+
