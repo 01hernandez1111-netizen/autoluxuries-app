@@ -4,14 +4,14 @@ export const CATALOGO = [
 [
 "full-car",
 "Full Detail – Car / Sedan",
-235,
+265,
 "Auto",
 true
 ],
 [
 "full-suv",
 "Full Detail – SUV",
-285,
+295,
 "SUV / Camioneta",
 true
 ],
@@ -25,7 +25,7 @@ true
 [
 "int-car",
 "Interior Detail – Car / Sedan",
-150,
+155,
 "Auto",
 true
 ],
@@ -46,21 +46,21 @@ true
 [
 "ext-car",
 "Exterior Detail – Car / Sedan",
-95,
+110,
 "Auto",
 true
 ],
 [
 "ext-suv",
 "Exterior Detail – SUV",
-125,
+140,
 "SUV / Camioneta",
 true
 ],
 [
 "ext-truck",
 "Exterior Detail – Truck",
-145,
+160,
 "Pickup",
 true
 ],

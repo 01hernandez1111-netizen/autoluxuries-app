@@ -274,9 +274,10 @@ window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});wi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201e";
-import { CATALOGO } from "./catalogo.js?v=20261201e";
-import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201e";
+import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201f";
+import { CATALOGO } from "./catalogo.js?v=20261201f";
+import { CLUB, precioSocio, precioCliente } from "./club.js?v=20261201f";
+import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201f";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fbApp = initializeApp({apiKey:"AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",authDomain:"autoluxuries.firebaseapp.com",projectId:"autoluxuries",storageBucket:"autoluxuries.firebasestorage.app",messagingSenderId:"315079290347",appId:"1:315079290347:web:2f9f470fae7721bce73dae"});
@@ -284,7 +285,7 @@ const auth = getAuth(fbApp);
 let fs; try{fs=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=initializeFirestore(fbApp,{})}
 
 // ---------- utilidades ----------
-const S={servicios:[],citas:[],clientes:[],estimaciones:[],negocio:{},ncfg:{},cot:{},fotos:[],ok:false};
+const S={servicios:[],citas:[],clientes:[],estimaciones:[],membresias:[],negocio:{},ncfg:{},cot:{},fotos:[],ok:false};
 let TAB=(location.hash||"#nueva").slice(1), VER=null;
 const $=q=>document.querySelector(q);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -333,8 +334,7 @@ function servs(){const out=CATALOGO.map(([k,n,p,c,desde])=>{const d=byId("servic
   S.servicios.forEach(s=>{if(s.nombre&&s.activo!==false&&!String(s.id).startsWith("web-"))out.push(Object.assign({},s,{key:keyOf(s)}))});return out}
 function servByKey(k){return servs().find(s=>s.key===k)}
 // tus clientes de siempre conservan el precio anterior
-const CAMBIOS_PRECIO=[{desde:"2026-12-01",ant:{"Interior Detail – Car / Sedan":135,"Interior Detail – SUV":165,"Interior Detail – Truck":165,"Extra – Pet Hair Removal":35,"Extra – Pet Hair + Stain Removal":70,"Extra – Seat Shampoo & Extraction (per seat)":15,"Extra – Seat Shampoo & Extraction":15}}];
-function precioAnterior(nombre,cid){if(!cid||cid==="__nuevo")return null;for(const ch of CAMBIOS_PRECIO){if(ch.ant[nombre]==null)continue;const ok=S.citas.some(c=>c.clienteId===cid&&c.estado==="completada"&&c.fecha&&c.fecha<ch.desde);if(ok)return ch.ant[nombre]}return null}
+function ctxCli(cid){if(!cid||cid==="__nuevo")return {socio:false,deSiempre:false,hoy:today()};return {socio:S.membresias.some(m=>m.clienteId===cid&&m.estado==="activa"),deSiempre:S.citas.some(c=>c.clienteId===cid&&c.estado==="completada"&&c.fecha&&c.fecha<CLUB.desde),hoy:today()}}
 // promedio real de horas de tus trabajos completados (solo citas con un servicio)
 let PROM=null;
 function promedios(){if(PROM)return PROM;const m={};
@@ -359,23 +359,23 @@ function detectados(w){w=w||W;return detectar((w.quiere||"")+" . "+(w.necesita||
 function jobsCalc(w){w=w||W;return detectados(w).filter(j=>!j.serv).map(j=>{const o=(w.jobs||{})[j.id]||{};return Object.assign({},j,{on:!o.off,h:o.h!==undefined&&o.h!==""?num(o.h):num(j.h),p:o.p!==undefined&&o.p!==""?num(o.p):num(j.p)})})}
 function servDeJob(j,w){if(j.serv!=="fab")return j.serv;const t=(w||W).tipo;return t==="Auto"?"fab-seats-car":"fab-seats-suv"}
 function calc(w){w=w||W;const cf=CF(),tx=tasas(),mi=NIVEL[w.insp.int]||1,me=NIVEL[w.insp.ext]||1,ft=num(w.ft);
-  const lines=[];let web=0,H=0,P=0;
+  const lines=[];let web=0,H=0,P=0,club=0;const cx=ctxCli(w.clienteId);
   (w.items||[]).forEach(it=>{const sv=servByKey(it.key)||{key:it.key,nombre:it.nombre,precio:num(it.precio)};const b=base(sv);const cant=Math.max(1,num(it.cant)||1);
-    let wv,h,p;const pa=precioAnterior(sv.nombre||it.nombre,w.clienteId);if(b.ft){wv=Math.max(b.ft.min,b.ft.rate*ft);h=b.ft.h*(ft||20);p=b.ft.p*(ft||20)}else{wv=(pa!=null?pa:num(sv.precio))*cant;h=b.h*cant;p=b.p*cant}
+    let wv,h,p,pc=null,soc=null;if(b.ft){wv=Math.max(b.ft.min,b.ft.rate*ft);h=b.ft.h*(ft||20);p=b.ft.p*(ft||20)}else{pc=precioCliente(it.key,num(sv.precio),cx);wv=pc.precio*cant;h=b.h*cant;p=b.p*cant;const ps=precioSocio(it.key,num(sv.precio));if(ps!=null)soc=ps*cant}
     const f=b.a==="int"?mi:b.a==="ext"?me:b.a==="ambos"?(.6*mi+.4*me):1;const ha=h*f;
-    lines.push({key:it.key,nombre:sv.nombre||it.nombre,cant:b.ft?1:cant,web:wv,h:ha,hBase:h,p,hs:b.hs,ft:!!b.ft,fiel:pa!=null});web+=wv;H+=ha;P+=p});
+    lines.push({key:it.key,nombre:sv.nombre||it.nombre,cant:b.ft?1:cant,web:wv,h:ha,hBase:h,p,hs:b.hs,ft:!!b.ft,tipo:pc?pc.tipo:"normal"});web+=wv;H+=ha;P+=p;if(!cx.socio)club+=(soc!=null?soc:wv)});
   let hx=0,px=0;if(w.insp.olor){hx+=.5;px+=6}
   const jobs=jobsCalc(w);jobs.forEach(j=>{if(j.on){hx+=j.h;px+=j.p}});
   hx+=num(w.extraH);px+=num(w.extraP);H+=hx;P+=px;
   const millas=num(w.millas)*2;const gas=millas*costoMilla(Object.assign({},cf,{mpg:num(cf.mpg)||20}));
   const herr=H?herramientasPorTrabajo(S.cot):0;
-  const C=P+gas+herr;const meta=num(cf.metaHora)||50;
+  const C=P+gas+herr;const meta=(cx.socio||cx.deSiempre)?Math.min(num(cf.metaHora)||50,40):(num(cf.metaHora)||50);
   const sinImp=H?(C+meta*H/(1-tx.t))/(1-tx.b):0;const imp=sinImp*num(cf.imprevisto)/100;const real=sinImp+imp;
   const rec=Math.ceil(Math.max(web,real)/5)*5;
   const fin=num(w.precioFinal)||rec;
   const net=(fin*(1-tx.b)-C)*(1-tx.t);const ph=H?net/H:0;
   const impuestos=Math.max(0,(fin*(1-tx.b)-C))*tx.t+fin*tx.b;
-  return {lines,jobs,web,H,hx,P,px,gas,herr,millas,C,meta,real,imp,rec,fin,net,ph,impuestos,tx}}
+  return {cx,club:cx.socio?0:Math.max(0,Math.round(web-club)),clubTot:Math.round(club),lines,jobs,web,H,hx,P,px,gas,herr,millas,C,meta,real,imp,rec,fin,net,ph,impuestos,tx}}
 
 // ---------- vistas ----------
 const IC={nueva:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',lista:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
@@ -440,12 +440,14 @@ function sugerencias(){const w=W,i=w.insp,tiene=k=>w.items.some(x=>x.key===k),ou
 function selHTML(k){if(!W.items.length)return '<p class="empty">Todavía no hay servicios.</p>';
   return '<div class="list">'+k.lines.map((l,i)=>'<div class="row"><div><div class="t">'+esc(l.nombre)+'</div><div class="s">'+hTxt(l.h)+(Math.abs(l.h-l.hBase)>.05?" (base "+hTxt(l.hBase)+", ajustado por condición)":"")+' · productos '+money0(l.p)+' · tiempo: '+esc(l.hs)+'</div>'+
    (CANT.includes(l.key)?'<div class="qty"><button type="button" data-a="cant" data-i="'+i+'" data-d="-1" aria-label="Menos">−</button><span>'+l.cant+'</span><button type="button" data-a="cant" data-i="'+i+'" data-d="1" aria-label="Más">+</button></div>':"")+
-   '</div><div class="r"><b>'+money0(l.web)+'</b>'+(l.fiel?'<span class="tam" style="display:block;margin-top:4px">cliente de siempre</span>':"")+'<button type="button" class="x" data-a="quitar" data-i="'+i+'" aria-label="Quitar">×</button></div></div>').join("")+'</div>'}
+   '</div><div class="r"><b>'+money0(l.web)+'</b>'+(l.tipo!=="normal"?'<span class="tam" style="display:block;margin-top:4px">'+(l.tipo==="socio"?"precio de socio":"cliente de siempre")+'</span>':"")+'<button type="button" class="x" data-a="quitar" data-i="'+i+'" aria-label="Quitar">×</button></div></div>').join("")+'</div>'}
 function precioHTML(k){const ok=k.ph>=k.meta-0.5,dif=k.real-k.web;
   let det='<div class="kv"><div><span>Precio de tu sitio web</span><span>'+money(k.web)+'</span></div><div><span>Tiempo total</span><span>'+hTxt(k.H)+'</span></div><div class="sub"><span>Productos'+(k.px?" (incluye extras)":"")+'</span><span>'+money(k.P)+'</span></div><div class="sub"><span>Herramientas (desgaste)</span><span>'+money(k.herr)+'</span></div><div class="sub"><span>Gasolina ('+k.millas+' mi)</span><span>'+money(k.gas)+'</span></div><div class="sub"><span>Tu pago: '+hTxt(k.H)+' × '+money0(k.meta)+'/h limpio</span><span>'+money(k.meta*k.H)+'</span></div><div class="sub"><span>Impuestos aprox.</span><span>'+Math.round(k.tx.t*100)+'% de la ganancia</span></div><div class="sub"><span>Gasto inesperado ('+CF().imprevisto+'%)</span><span>'+money(k.imp)+'</span></div><div class="tot"><span>Precio real que necesitas</span><span>'+money(k.real)+'</span></div></div>';
   let h=dif>2?'<div class="tip warn"><span class="ic">💲</span><div>El precio web se queda corto <b>'+money0(dif)+'</b> para este auto. Te recomiendo <b>'+money0(k.rec)+'</b>. En la cotización la diferencia sale como “ajuste por condición del vehículo”.</div></div>':'<div class="tip good"><span class="ic">✅</span><div>El precio web te deja tu meta. Te recomiendo <b>'+money0(k.rec)+'</b>.</div></div>';
   h+='<div class="f"><label for="w_pf">Precio final para el cliente (vacío = '+money0(k.rec)+')</label><input id="w_pf" inputmode="decimal" data-w="precioFinal" value="'+esc(W.precioFinal||"")+'" placeholder="'+k.rec+'"></div>';
   h+='<div id="pres">'+heroHTML(k)+'</div>';
+  if(k.cx.socio)h+='<div class="tip good"><span class="ic">★</span><div>Socio del '+CLUB.nombre+': ya lleva su precio de socio.</div></div>';
+  else if(k.club>0)h+='<div class="tip"><span class="ic">★</span><div>Con el '+CLUB.nombre+' ('+money0(CLUB.cuota)+' al año) este cliente ahorraría <b>'+money0(k.club)+'</b> en esta cotización. Se lo ofrezco en el PDF y en el mensaje.</div></div>';
   h+='<details class="fold" style="margin-top:12px"><summary>Cómo saqué el precio · '+hTxt(k.H)+'</summary><div style="padding:0 14px 12px">'+det+'</div></details>';
   h+='<div class="f"><label for="w_nc">Nota para el cliente (opcional)</label><textarea id="w_nc" data-w="notas" rows="2">'+esc(W.notas)+'</textarea></div>';
   return h}
@@ -546,7 +548,7 @@ async function guardarCot(){const w=W,k=calc();
   const prev=byId("estimaciones",w.id);
   const maxN=S.estimaciones.reduce((a,e)=>Math.max(a,parseInt(String(e.numero||"").replace(/\D/g,""))||1000),1000);
   const rec=Object.assign({},prev||{},{numero:prev&&prev.numero?prev.numero:"C-"+(maxN+1),clienteId,tipo:w.tipo,vehiculo:w.vehiculo,items,descuento,validez:CF().validez+" días",fecha:prev&&prev.fecha?prev.fecha:today(),estado:prev&&prev.estado?prev.estado:"borrador",notas:w.notas||"",
-    cot:{v:3,jobs:w.jobs,extraNombre:w.extraNombre||"",detectados:detectados(w).map(j=>j.id),insp:w.insp,quiere:w.quiere,necesita:w.necesita,ft:w.ft,millas:w.millas,direccion:w.direccion,extraH:w.extraH,extraP:w.extraP,precioFinal:w.precioFinal,sel:w.items,calc:{H:k.H,P:k.P,gas:k.gas,herr:k.herr,web:k.web,real:k.real,rec:k.rec,fin:k.fin,net:k.net,ph:k.ph,meta:k.meta}}});
+    cot:{v:3,jobs:w.jobs,extraNombre:w.extraNombre||"",detectados:detectados(w).map(j=>j.id),insp:w.insp,quiere:w.quiere,necesita:w.necesita,ft:w.ft,millas:w.millas,direccion:w.direccion,extraH:w.extraH,extraP:w.extraP,precioFinal:w.precioFinal,sel:w.items,calc:{club:k.club,H:k.H,P:k.P,gas:k.gas,herr:k.herr,web:k.web,real:k.real,rec:k.rec,fin:k.fin,net:k.net,ph:k.ph,meta:k.meta}}});
   await guardar("estimaciones",rec,w.id);
   S.fotos.forEach(f=>{if(!f.clienteId)guardar("fotos",Object.assign({},f,{clienteId}),f.id)});
   const id=w.id;W=nuevaW();guardarBorrador();VER=id;TAB="ver";location.hash="ver";toast("Cotización guardada");render()}
@@ -579,6 +581,8 @@ function textoCliente(e,lang){const en=lang==="en",cl=byId("clientes",e.clienteI
   if(num(e.descuento))t+=(en?"Discount":"Descuento")+": -"+money(e.descuento)+"\n";
   t+="\n"+(en?"Total":"Total")+": "+money(totalEst(e))+"\n\n";
   t+=en?"This price is based on the inspection of your vehicle and is valid for "+(parseInt(e.validez)||15)+" days. Reply YES to book your appointment, or text me any questions.":"Este precio se basa en la revisión de su vehículo y es válido por "+(parseInt(e.validez)||15)+" días. Responda SÍ para agendar su cita, o escríbame si tiene preguntas.";
+  const ca=e.cot&&e.cot.calc?num(e.cot.calc.club):0;
+  if(ca>0)t+="\n\n"+(en?"Tip: AutoLuxuries Club members save "+money(ca)+" on this estimate. The Club is $"+CLUB.cuota+" a year per vehicle, with member prices on every detail all year.":"Dato: los socios del Club AutoLuxuries ahorran "+money(ca)+" en esta cotización. El Club cuesta $"+CLUB.cuota+" al año por vehículo y da precio de socio en cada detallado todo el año.");
   if(e.notas)t+="\n\n"+e.notas;return t}
 function trad(d,lang){if(lang!=="es")return d;let t=String(d).replace("Condition adjustment – extra time & products for this vehicle","Ajuste por condición del vehículo – tiempo y productos extra");
   if(t.startsWith("Condition adjustment – ")){t="Ajuste por condición del vehículo – "+t.slice(23).split(", ").map(x=>{const j=TRABAJOS.find(y=>y.en===x);return j?j.n.toLowerCase():x==="extra work"?"trabajo extra":x}).join(", ")}return t}
@@ -617,6 +621,8 @@ async function pdfCliente(lang){const e=byId("estimaciones",VER);if(!e)return;co
   if(num(e.descuento)){T(330,y,L.desc,11);R(552,y,"-"+money(e.descuento),11);y-=20}
   ops.push("0.04 0.04 0.04 rg 330 "+(y-10)+" 232 30 re f");ops.push("1 1 1 rg BT /F2 12 Tf 342 "+(y+1)+" Td ("+pdfStr(L.tot)+") Tj ET");ops.push("1 1 1 rg BT /F2 13 Tf "+(552-anchoTxt(money(totalEst(e)),13,true)).toFixed(1)+" "+(y+1)+" Td ("+pdfStr(money(totalEst(e)))+") Tj ET");y-=44;
   if(e.notas){partir(e.notas,10,500).forEach(l=>{T(50,y,l,10);y-=13});y-=8}
+  {const ca=e.cot&&e.cot.calc?num(e.cot.calc.club):0;if(ca>0){const ct=en?"AutoLuxuries Club members save "+money(ca)+" on this estimate. The Club is $"+CLUB.cuota+"/year per vehicle: $"+CLUB.menos+" off every Full, Interior and Exterior detail and "+CLUB.pctExtras+"% off add-ons, all year.":"Los socios del Club AutoLuxuries ahorran "+money(ca)+" en esta cotización. El Club cuesta $"+CLUB.cuota+" al año por vehículo: $"+CLUB.menos+" menos en cada Full, Interior y Exterior y "+CLUB.pctExtras+"% menos en extras, todo el año.";
+    const ls=partir(ct,9.5,480);ops.push("0.96 0.965 0.97 rg 50 "+(y-ls.length*12-4)+" 512 "+(ls.length*12+16)+" re f");T(60,y,"★ "+(en?"Save with the Club":"Ahorre con el Club"),10,true);y-=14;ls.forEach(l=>{T(60,y,l,9.5);y-=12});y-=14}}
   T(50,y,L.nt,10,true);y-=14;partir(L.note,9,512).forEach(l=>{T(50,y,l,9,false,true);y-=12});
   y=Math.max(y-20,70);T(50,y,L.ok+(n.telefono||"(360)"),10,true);T(50,y-16,L.thx,10,false,true);
   const pages=[ops];const imgs=[];
@@ -685,7 +691,7 @@ window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(VIEW
 
 // ---------- datos ----------
 let renderT=null;const later=()=>{clearTimeout(renderT);renderT=setTimeout(()=>{const a=document.activeElement;if($("#ov")||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){later();return}render()},120)};
-function start(){const cols=["servicios","citas","clientes","estimaciones"];let pend=cols.length+3;const done=()=>{if(--pend<=0&&!S.ok){S.ok=true;if(TAB==="ver"&&!VER)TAB="lista";render()}};
+function start(){const cols=["servicios","citas","clientes","estimaciones","membresias"];let pend=cols.length+3;const done=()=>{if(--pend<=0&&!S.ok){S.ok=true;if(TAB==="ver"&&!VER)TAB="lista";render()}};
   cols.forEach(c=>{let first=true;onSnapshot(collection(fs,c),snap=>{S[c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));if(first){first=false;done()}else later()},err=>{console.error(err);if(first){first=false;done()}})});
   [["negocio","negocio"],["numeros","ncfg"],["cotizador","cot"]].forEach(([d,k])=>{let f1=true;onSnapshot(doc(fs,"ajustes",d),s=>{S[k]=s.exists()?s.data():{};if(f1){f1=false;done()}else later()},()=>{if(f1){f1=false;done()}})});
   setTimeout(()=>{if(!S.ok){S.ok=true;render()}},4000)}
