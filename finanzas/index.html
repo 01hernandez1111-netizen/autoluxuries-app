@@ -137,6 +137,26 @@ details.fold[open]>summary::after{transform:rotate(180deg)}
 details.fold .in{padding:0 16px 14px}
 .sec-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sec-h h2{margin:0}
+
+/* ===== Mi Dinero: blanco y rojo, para distinguirla de las apps del negocio ===== */
+:root{--red:#C8102E;--red-d:#A50D25;--red-bg:#FCEBEE}
+.hero{background:var(--red)}
+.hero .hb div{background:rgba(255,255,255,.14)}
+.hplus,.btn.pri,.seg button.on{background:var(--red);border-color:var(--red);color:#fff}
+.btn.pri:active,.hplus:active{background:var(--red-d)}
+nav.tabs button.on{color:var(--red)}
+nav.tabs button.on svg{background:var(--red)}
+.bar i,.bar.ok i{background:var(--red)}
+.split .dot[style*="#0A0A0A"]{background:var(--red)!important}
+.brand b{color:var(--red)}
+.login,.lock{background:var(--red)}
+.login input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35)}
+.login input::placeholder{color:rgba(255,255,255,.75)}
+.login button{color:var(--red)}
+.pad button{background:rgba(255,255,255,.16)}
+.toast{background:#1a1a1a}
+:focus-visible{outline-color:var(--red)}
+.f input:focus,.f select:focus{border-color:var(--red)}
 </style>
 </head>
 <body>
