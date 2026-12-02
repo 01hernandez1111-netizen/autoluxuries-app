@@ -303,9 +303,12 @@ function consejos(){const out=[],c=C(),k=today().slice(0,7);
   if(ds.length){const d=ds[0],mp=mesesPagar(d);out.push(["info","card","Paga primero <b>"+esc(d.nombre)+"</b> ("+num(d.tasa)+"% de interés): es la que más te cuesta. "+(mp===Infinity?"Con el pago mínimo nunca la terminas: el mínimo no cubre el interés.":mp?"Con solo el mínimo tardas "+mp.n+" meses y pagas "+money0(mp.int)+" de interés.":"")])}
   const tj=tarjetas().filter(d=>!d.sinSaldo);if(tj.length){const L=tj.reduce((a,d)=>a+num(d.limite),0),U=tj.reduce((a,d)=>a+Math.max(0,num(d.saldo)),0),p=Math.round(U/L*100);
     const altas=tj.filter(d=>num(d.saldo)>num(d.limite)*.3);
+    const llenas=tj.filter(d=>num(d.saldo)>=num(d.limite)*.9);
+    if(llenas.length)out.push(["warn","alert","<b>"+llenas.map(d=>esc(d.nombre)).join(" y ")+"</b> "+(llenas.length>1?"están":"está")+" casi al límite. No les cargues nada más mientras las bajas: pasarte del límite trae cargos extra y baja tu crédito."]);
     if(altas.length)out.push(["warn","card","Usas <b>"+p+"%</b> del crédito de tus tarjetas. Para que suba tu puntaje de crédito, déjalas abajo de 30%: "+altas.map(d=>"baja <b>"+esc(d.nombre)+"</b> a "+money0(num(d.limite)*.3)+" (paga "+money0(num(d.saldo)-num(d.limite)*.3)+")").join(" y ")+"."]);
     else out.push(["good","ok","Usas <b>"+p+"%</b> del crédito de tus tarjetas. Abajo de 30% ayuda a tu puntaje de crédito."])}
   const falta=S.p_deudas.filter(d=>d.sinSaldo);if(falta.length)out.unshift(["info","card","Pon cuánto debes en "+falta.map(d=>"<b>"+esc(d.nombre)+"</b>").join(" y ")+" (en Pagos → Deudas y tarjetas), con su pago mínimo y su interés."]);
+  const sinMin=S.p_deudas.filter(d=>!d.sinSaldo&&num(d.saldo)>0&&(!num(d.minimo)||!num(d.tasa)));if(sinMin.length)out.unshift(["info","card","Falta el <b>pago mínimo, el día y el interés</b> de "+sinMin.map(d=>"<b>"+esc(d.nombre)+"</b>").join(" y ")+". Vienen en tu estado de cuenta. Con eso te aviso cada mes y te digo cuánto tardas en pagarla."]);
   const prev=conDatos(mesesPasados(3));if(prev.length&&today().slice(8)>="10"){const cats={};S.p_movs.filter(m=>m.tipo==="gasto"&&!m.ref&&mesKey(m.fecha)===k).forEach(m=>cats[m.cat||"Otros"]=(cats[m.cat||"Otros"]||0)+num(m.monto));
     let peor=null;Object.keys(cats).forEach(ct=>{const p=prev.reduce((a,x)=>a+totMes(x,"gasto",m=>!m.ref&&(m.cat||"Otros")===ct),0)/prev.length;if(p>20&&cats[ct]>p*1.25&&(!peor||cats[ct]-p>peor.d))peor={ct,d:cats[ct]-p,p}});
     if(peor)out.push(["warn","trend","En <b>"+esc(peor.ct)+"</b> llevas "+money0(peor.d)+" más que tu promedio ("+money0(peor.p)+" al mes) y el mes no ha terminado."])}
@@ -540,10 +543,13 @@ function start(){const cols=["p_movs","p_fijos","p_metas","p_deudas"];let pend=c
   let f1=true;onSnapshot(doc(fs,"ajustes","personal"),d=>{S.cfg=d.exists()?d.data():{};if(f1){f1=false;done();setTimeout(tarjetasIniciales,1500)}else later()},()=>{if(f1){f1=false;done()}});
   setTimeout(()=>{if(!S.ok){S.ok=true;render()}},4000)}
 // Tus dos tarjetas (una sola vez): Capital One con límite de $500 y Bank of America con límite de $1,100
-async function tarjetasIniciales(){if(S.cfg.tarjetasIni)return;const ya=n=>S.p_deudas.some(d=>(d.nombre||"").toLowerCase().includes(n));
+async function tarjetasIniciales(){if(S.cfg.tarjetasIni)return tarjetasSaldos();const ya=n=>S.p_deudas.some(d=>(d.nombre||"").toLowerCase().includes(n));
   try{if(!ya("capital one"))await guardar("p_deudas",{nombre:"Capital One",limite:500,saldo:0,tasa:0,minimo:0,dia:1,sinSaldo:true},"capital-one");
     if(!ya("bank of america"))await guardar("p_deudas",{nombre:"Bank of America",limite:1100,saldo:0,tasa:0,minimo:0,dia:1,sinSaldo:true},"bank-of-america");
-    await setDoc(doc(fs,"ajustes","personal"),{tarjetasIni:true},{merge:true})}catch(e){console.error(e)}}
+    await setDoc(doc(fs,"ajustes","personal"),{tarjetasIni:true},{merge:true});setTimeout(tarjetasSaldos,1500)}catch(e){console.error(e)}}
+// Lo que debes hoy (1 dic 2026): Capital One $475, Bank of America $1,100. Solo si todavía no pusiste el saldo tú.
+async function tarjetasSaldos(){if(S.cfg.tarjetasSaldo)return;const pon=async(n,v)=>{const d=S.p_deudas.find(x=>(x.nombre||"").toLowerCase().includes(n));if(d&&d.sinSaldo)await guardar("p_deudas",Object.assign({},d,{id:undefined,saldo:v,sinSaldo:false}),d.id)};
+  try{await pon("capital one",475);await pon("bank of america",1100);await setDoc(doc(fs,"ajustes","personal"),{tarjetasSaldo:true},{merge:true})}catch(e){console.error(e)}}
 function login(err){$("#app").innerHTML='<div class="login"><form id="lg"><div class="logo">Mi Dinero</div><p style="opacity:.75;margin:0 0 6px">Entra con el mismo correo y contraseña de tus apps de AutoLuxuries.</p><input id="lg_e" type="email" autocomplete="username" placeholder="Correo" required><input id="lg_p" type="password" autocomplete="current-password" placeholder="Contraseña" required>'+(err?'<p style="color:#f08080;margin:0">'+esc(err)+'</p>':"")+'<button type="submit">Entrar</button></form></div>';
   $("#lg").addEventListener("submit",async e=>{e.preventDefault();try{await setPersistence(auth,browserLocalPersistence)}catch(x){}try{await signInWithEmailAndPassword(auth,$("#lg_e").value.trim(),$("#lg_p").value)}catch(x){login("Correo o contraseña incorrectos.")}})}
 let started=false;
