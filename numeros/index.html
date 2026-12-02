@@ -225,7 +225,7 @@ const auth = getAuth(fbApp);
 let fs; try{fs=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=initializeFirestore(fbApp,{})}
 
 // ---------- estado ----------
-const S={cot:{},negocio:{},apartados:[],clientes:[],membresias:[],citas:[],pagos:[],gastos:[],millas:[],servicios:[],impuestos:[],gastosFijos:[],cfg:{},ok:false};
+const S={p_movs:[],cot:{},negocio:{},apartados:[],clientes:[],membresias:[],citas:[],pagos:[],gastos:[],millas:[],servicios:[],impuestos:[],gastosFijos:[],cfg:{},ok:false};
 let TAB=(location.hash||"#resumen").slice(1), PER="semana", OFF=0;
 const $=q=>document.querySelector(q);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -561,9 +561,17 @@ async function bajarReporte(y){const bytes=reporteContador(y);const name="AutoLu
 
 // ---------- vistas ----------
 function selPer(){return '<div class="per"><button class="nav" data-a="prev" aria-label="Anterior">‹</button><div class="seg">'+[["semana","Semana"],["mes","Mes"],["ano","Año"]].map(([k,l])=>'<button data-a="per" data-v="'+k+'" class="'+(PER===k?"on":"")+'">'+l+'</button>').join("")+'</div><button class="nav" data-a="next" aria-label="Siguiente" '+(OFF>=0?"disabled style='opacity:.35'":"")+'>›</button></div><div class="lbl">'+esc(rango(PER,OFF).lab)+'</div>'}
+// Pagarte a ti: lo que anotas aquí llega como ingreso a tu app personal Mi Dinero
+function bloqueMePague(r){const ps=(S.p_movs||[]).filter(m=>m.tipo==="ingreso"&&m.fuente==="AutoLuxuries"&&enR(r,m.fecha));const tot=ps.reduce((a,m)=>a+num(m.monto),0);
+  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="margin:0">Te pagaste a ti</h2><p class="note" style="margin:4px 0 0">'+(ps.length?money(tot)+' en '+ps.length+' pago'+(ps.length===1?'':'s')+' ('+r.lab.toLowerCase()+')':'Nada todavía en '+r.lab.toLowerCase())+'. Llega solo a Mi Dinero.</p></div><button class="btn pri" data-a="mePague">Me pagué</button></div></div>'}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a=mePague]");if(!b)return;e.stopPropagation();
+  sheet("Me pagué a mí",'<div class="f"><label for="mp_m">Cantidad que pasaste a tu cuenta personal</label><input id="mp_m" name="monto" inputmode="decimal" placeholder="$0" required></div><div class="g2"><div class="f"><label for="mp_f">Fecha</label><input id="mp_f" type="date" name="fecha" value="'+today()+'"></div><div class="f"><label for="mp_n">Nota</label><input id="mp_n" name="nota" placeholder="Opcional"></div></div><p class="note">Aparece en tu app Mi Dinero como dinero que entró, y ahí te dice cómo repartirlo.</p>','<button class="btn pri" type="submit">Guardar</button>',"mepague")},true);
+document.addEventListener("submit",async e=>{const f=e.target;if(f.dataset.f!=="mepague")return;e.preventDefault();e.stopImmediatePropagation();const m=num(f.monto.value);if(!m)return toast("Escribe la cantidad.");
+  try{await guardar("p_movs",{tipo:"ingreso",fuente:"AutoLuxuries",monto:Math.round(m*100)/100,fecha:f.fecha.value||today(),nota:f.nota.value.trim(),desdeNumeros:true,repartido:false,creado:Date.now()});closeSheet();toast("Listo, ya está en Mi Dinero")}catch(x){toast("No se pudo guardar. Revisa tu señal.")}},true);
 function vResumen(){const r=rango(PER,OFF),k=calcular(r),cfg=C();
   let h=selPer();
   h+='<div class="hero"><div class="k">Te quedó libre</div><div class="v">'+money(k.libre)+'</div><div class="s">Después de gastos y de apartar '+money(k.impuestos)+' para impuestos</div></div>';
+  h+=bloqueMePague(r);
   const cs=consejos(),pri=cs.findIndex(x=>x[0]==="warn"),top=pri>=0?cs[pri]:null,resto=cs.filter((x,i)=>i!==pri);
   if(top)h+='<div class="now-card"><span class="now-k">Lo importante ahora</span><div class="now-t"><span class="ic">'+top[1]+'</span><div>'+top[2]+'</div></div></div>';
   h+=bloqueMeta();
@@ -698,7 +706,7 @@ window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(VIEW
 
 // ---------- datos ----------
 let renderT=null;const later=()=>{clearTimeout(renderT);renderT=setTimeout(()=>{if($("#ov")){later();return}render()},60)};
-function start(){const cols=["citas","pagos","gastos","millas","servicios","impuestos","gastosFijos","apartados","clientes","membresias"];let pend=cols.length+1;const done=()=>{if(--pend<=0&&!S.ok){S.ok=true;render();setTimeout(aplicarFijos,500)}};
+function start(){const cols=["citas","pagos","gastos","millas","servicios","impuestos","gastosFijos","apartados","clientes","membresias","p_movs"];let pend=cols.length+1;const done=()=>{if(--pend<=0&&!S.ok){S.ok=true;render();setTimeout(aplicarFijos,500)}};
   cols.forEach(c=>{let first=true;onSnapshot(collection(fs,c),snap=>{S[c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));if(first){first=false;done()}else{later();if(c==="gastosFijos"&&S.ok)setTimeout(aplicarFijos,300)}},err=>{console.error(err);if(first){first=false;done()}})});
   onSnapshot(doc(fs,"ajustes","negocio"),d=>{S.negocio=d.exists()?d.data():{};if(S.ok)later()},()=>{});
   onSnapshot(doc(fs,"ajustes","cotizador"),d=>{S.cot=d.exists()?d.data():{};if(S.ok)later()},()=>{});
