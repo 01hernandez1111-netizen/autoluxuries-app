@@ -157,6 +157,7 @@ nav.tabs button.on svg{background:var(--red)}
 .toast{background:#1a1a1a}
 :focus-visible{outline-color:var(--red)}
 .f input:focus,.f select:focus{border-color:var(--red)}
+.hero .v.neg{color:#fff;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -223,6 +224,10 @@ const svg=(k,w)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 // ---------- bolsas (dinero apartado) ----------
 // "cuentas" = apartado para tus pagos; "meta:<id>" = una meta; "deuda:<id>" = extra para una deuda
 function bolsa(b){let t=0;S.p_movs.forEach(m=>{if(m.tipo==="aparte"&&m.bolsa===b)t+=num(m.monto);else if(m.tipo==="saca"&&m.bolsa===b)t-=num(m.monto);else if(m.tipo==="gasto"&&m.deBolsa===b)t-=num(m.monto)});return r2(t)}
+// saldo real de tu cuenta: lo que pusiste a mano + lo que entró − lo que pagaste después
+function saldoCuenta(){const c=C();if(c.saldo==null||c.saldo==="")return null;const at=num(c.saldoAt);let s=num(c.saldo);
+  S.p_movs.forEach(m=>{if(num(m.creado)<=at)return;if(m.tipo==="ingreso")s+=num(m.monto);else if(m.tipo==="gasto")s-=num(m.monto)});return r2(s)}
+function apartadoTotal(){const bs=new Set();S.p_movs.forEach(m=>{if(m.bolsa)bs.add(m.bolsa);if(m.deBolsa)bs.add(m.deBolsa)});let t=0;bs.forEach(b=>t+=Math.max(0,bolsa(b)));return r2(t)}
 const metaEmerg=()=>S.p_metas.find(m=>m.emergencia)||{id:"emergencia",nombre:"Fondo de emergencia",emergencia:true,inicial:0};
 const ahorrado=m=>r2(num(m.inicial)+bolsa("meta:"+m.id));
 
@@ -303,8 +308,11 @@ const tipHTML=t=>'<div class="tip '+t[0]+'"><span class="ic">'+svg(t[1])+'</span
 const VIEWS={};
 VIEWS.inicio=()=>{const k=today().slice(0,7),falta=faltaMes(),ap=Math.max(0,bolsa("cuentas")),necesita=Math.max(0,pendientes(30).reduce((a,v)=>a+v.monto,0)-ap);
   const semana=Math.ceil(gastoMensual()/4.33/5)*5;
-  let h='<div class="hero"><div class="k">Te falta pagar este mes</div><div class="v">'+money0(falta)+'</div><div class="s">'+(necesita>0?'Aparta <b>'+money0(necesita)+'</b> de tus próximos pagos para cubrir lo que vence en 30 días.':'Lo que vence en 30 días ya está cubierto con lo que apartaste.')+'</div>'+
-    '<div class="hb"><div><small>Apartado para pagos</small><b>'+money0(ap)+'</b></div><div><small>Necesitas por semana</small><b>'+money0(semana)+'</b></div></div></div>';
+  const sc=saldoCuenta(),apT=apartadoTotal();
+  let h=sc==null?'<div class="hero"><div class="k">¿Cuánto tienes ahora en tu cuenta?</div><div class="s" style="margin-top:6px">Pon tu saldo de hoy y la app lo irá actualizando sola con cada entrada y cada pago que anotes.</div><div class="btns"><button class="btn" style="background:#fff;color:var(--red);border-color:#fff" data-a="saldo">Agregar mi saldo</button></div></div>':
+    '<div class="hero"><div class="k">En tu cuenta ahora</div><div class="v'+(sc<0?' neg':'')+'">'+money(sc)+'</div><div class="s">Libre de verdad: <b>'+money(sc-apT)+'</b> (ya sin lo que tienes apartado)</div><div class="hb"><div><small>Apartado</small><b>'+money0(apT)+'</b></div><div><small>Por pagar este mes</small><b>'+money0(faltaMes())+'</b></div></div><div class="btns" style="margin-top:12px"><button class="btn sm" style="background:rgba(255,255,255,.16);color:#fff;border-color:transparent" data-a="saldo">Ajustar saldo</button></div></div>';
+  h+='<div class="card"><h2 style="margin-bottom:2px">Te falta pagar este mes</h2><div class="goal" style="border:0;padding:0;box-shadow:none"><div class="big">'+money0(falta)+'</div></div><p class="note" style="font-size:14.5px;color:var(--ink)">'+(necesita>0?'Aparta <b>'+money0(necesita)+'</b> de tus próximos pagos para cubrir lo que vence en 30 días.':'Lo que vence en 30 días ya está cubierto con lo que apartaste.')+'</p>'+
+    '<div class="kv" style="margin-top:6px"><div><span>Apartado para pagos</span><span>'+money0(ap)+'</span></div><div><span>Necesitas por semana</span><span>'+money0(semana)+'</span></div></div></div>';
   const sin=S.p_movs.filter(m=>m.tipo==="ingreso"&&m.repartido===false).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
   sin.slice(0,3).forEach(m=>{h+='<div class="tip info"><span class="ic">'+svg("piggy")+'</span><span style="flex:1">'+(m.desdeNumeros?'Te pagaste <b>'+money(num(m.monto))+'</b> desde AL Números.':'Entraron <b>'+money(num(m.monto))+'</b> ('+esc(m.fuente||"ingreso")+').')+' ¿Lo repartimos?<div class="btns" style="margin-top:8px"><button class="btn pri sm" data-a="reparto" data-v="'+m.id+'">Ver cómo repartirlo</button><button class="btn sm" data-a="noRepartir" data-v="'+m.id+'">Ahora no</button></div></span></div>'});
   const prox=pendientes(14);
@@ -467,6 +475,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
     if(r.deuda>0)ops.push(guardar("p_movs",Object.assign({},base,{bolsa:"deuda:"+r.deudaId,monto:r.deuda})));
     ops.push(guardar("p_movs",Object.assign({},m,{id:undefined,repartido:true}),m.id));await Promise.all(ops);closeSheet();toast("Listo, apartado");if(r.deuda>0)setTimeout(()=>toast("Recuerda mandar "+money0(r.deuda)+" extra a "+r.deudaNombre),2600)}
   else if(a==="ajustes")ajustes();
+  else if(a==="saldo"){const sc=saldoCuenta();sheet("Saldo de tu cuenta",'<p class="note" style="margin-top:0">Pon lo que tienes hoy en tu cuenta personal (lo ves en la app de tu banco). Desde ahora, cada entrada y cada pago que anotes lo sube o lo baja solo.</p><div class="f"><label for="sd_m">Tengo ahora</label><input id="sd_m" class="big-in" name="saldo" inputmode="decimal" placeholder="$0" value="'+(sc!=null?sc:"")+'" required></div>'+(sc!=null?'<p class="note">Si no coincide con tu banco, pon aquí la cantidad real y se corrige.</p>':''),'<button class="btn pri" type="submit">Guardar saldo</button>',"saldo");setTimeout(()=>{const i=$("#sd_m");if(i){i.focus();i.select()}},50)}
   else if(a==="nuevoPin"){closeSheet();PIN_MODE="nuevo";PIN_IN="";lockScreen()}
   else if(a==="quitarPin"){if(confirm("¿Quitar el código?")){await setDoc(doc(fs,"ajustes","personal"),{pinHash:""},{merge:true});S.cfg.pinHash="";closeSheet();toast("Código quitado")}}
   else if(a==="pin")pinTecla(v);
@@ -503,6 +512,8 @@ document.addEventListener("submit",async e=>{const f=e.target;if(!f.dataset.f)re
     const old=id?(S.p_metas.find(x=>x.id===id)||{}):{};const o=Object.assign({},old,{id:undefined,nombre:g("nombre").trim()||"Meta",objetivo:r2(num(g("objetivo"))),inicial:r2(num(g("inicial")))});
     if(em){o.emergencia=true;await setDoc(doc(fs,"ajustes","personal"),{emergMeses:num(g("meses"))||3},{merge:true})}else{o.fecha=g("fecha");if(!o.objetivo)return toast("Pon la cantidad de tu meta.")}
     await guardar("p_metas",o,em?"emergencia":(id||undefined));closeSheet();toast("Guardado")}
+  else if(f.dataset.f==="saldo"){const v=f.elements.saldo.value.trim();if(v==="")return toast("Escribe cuánto tienes.");
+    await setDoc(doc(fs,"ajustes","personal"),{saldo:r2(num(v)),saldoAt:Date.now()},{merge:true});closeSheet();toast("Saldo guardado")}
   else if(f.dataset.f==="ajustes"){const fu=g("fuentes").split(",").map(x=>x.trim()).filter(Boolean);
     await setDoc(doc(fs,"ajustes","personal"),{ahorroPct:num(g("ahorroPct")),deudaPct:num(g("deudaPct")),inicial:num(g("inicial"))||1000,fuentes:fu.length?fu:DEF.fuentes},{merge:true});closeSheet();toast("Guardado")}
   }catch(err){console.error(err);toast("No se pudo guardar. Revisa tu señal.")}
