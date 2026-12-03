@@ -392,8 +392,8 @@ window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});wi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PRODUCTOS_DEF, usoKits, estadoDeDireccion } from "./cotizador/costos.js?v=20261201f";
-import { CLUB, precioSocio, precioCliente } from "./cotizador/club.js?v=20261201f";
+import { PRODUCTOS_DEF, usoKits, estadoDeDireccion } from "./cotizador/costos.js?v=20261203a";
+import { CLUB, precioSocio, precioCliente } from "./cotizador/club.js?v=20261203a";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection as fsCol, doc as fsDoc, setDoc, deleteDoc, onSnapshot as fsSnap, query as fsQuery, where as fsWhere } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",
@@ -535,19 +535,19 @@ const FULL_D="Complete inside-and-out detail. Exterior: foam pre-wash and hand w
 const INT_D="Deep vacuum of carpets, seats and trunk, cleaning and restoration of plastic surfaces, streak-free windows and odor elimination.";
 const EXT_D="Foam pre-wash and hand wash, wheels and tires, glass, and a protective finish for lasting shine.";
 const CATALOGO_WEB=[
- ["full-car","Full Detail – Car / Sedan",265,"Auto",true,FULL_D+" "+X_INT+" "+X_EXT],
+ ["full-car","Full Detail – Sedan",265,"Auto",true,FULL_D+" "+X_INT+" "+X_EXT],
  ["full-suv","Full Detail – SUV",295,"SUV / Camioneta",true,FULL_D+" "+X_INT+" "+X_EXT],
  ["full-truck","Full Detail – Truck",320,"Pickup",true,FULL_D+" "+X_INT+" "+X_EXT],
- ["int-car","Interior Detail – Car / Sedan",155,"Auto",true,INT_D+" "+X_INT],
+ ["int-car","Interior Detail – Sedan",155,"Auto",true,INT_D+" "+X_INT],
  ["int-suv","Interior Detail – SUV",185,"SUV / Camioneta",true,INT_D+" "+X_INT],
  ["int-truck","Interior Detail – Truck",185,"Pickup",true,INT_D+" "+X_INT],
- ["ext-car","Exterior Detail – Car / Sedan",110,"Auto",true,EXT_D+" "+X_EXT],
+ ["ext-car","Exterior Detail – Sedan",110,"Auto",true,EXT_D+" "+X_EXT],
  ["ext-suv","Exterior Detail – SUV",140,"SUV / Camioneta",true,EXT_D+" "+X_EXT],
  ["ext-truck","Exterior Detail – Truck",160,"Pickup",true,EXT_D+" "+X_EXT],
  ["paint","Paint Correction",350,"Otro",true,"Machine polish to remove swirl marks, light scratches and scuffs, restoring depth, clarity and gloss. Results vary with defect depth. Price depends on vehicle size and paint condition. Ideal before a ceramic coating."],
- ["ceramic","Ceramic Coating",950,"Otro",true,"Durable protective layer against sun, rain and road contaminants, with a deep glass-like gloss and easier washing. Price depends on vehicle size and paint condition."],
- ["custom","Custom Detail",165,"Otro",true,"Combine services or target specific areas or defects. Personalized plan and quote for the vehicle."],
- ["wheel","Wheel Restoration",65,"Otro",false,"Repair of scratches and curb rash on rims for a clean, uniform finish. Price per wheel may vary with damage."],
+ ["ceramic","Ceramic Coating",550,"Otro",true,"Durable protective layer against sun, rain and road contaminants, with a deep glass-like gloss and easier washing. Starting at $550; the final price depends on vehicle size and paint condition."],
+ ["custom","Custom Detail",185,"Otro",true,"Combine services or target specific areas or defects. Personalized plan and quote for the vehicle, starting at $185."],
+ ["wheel","Wheel Restoration (per wheel)",95,"Otro",false,"Repair of scratches and curb rash on a rim for a clean, uniform finish. $95 per wheel; deep damage is quoted first."],
  ["boat-wash","Boat – Exterior Wash ($8/ft, min. $150)",150,"Bote",true,"Careful foam wash of the hull, deck and trailer. $8 per foot, minimum $150. "+X_WATER],
  ["boat-wax","Boat – Wash & Wax ($20/ft, min. $300)",300,"Bote",true,"Foam wash plus wax protection to bring back shine and protect the gelcoat from sun and water. $20 per foot, minimum $300. "+X_WATER],
  ["boat-int","Boat – Interior",250,"Bote",true,"Interior cleaning of the boat, starting at $250. "+X_WATER],
@@ -555,13 +555,14 @@ const CATALOGO_WEB=[
  ["rv-wax","RV – Wash & Wax ($12/ft, min. $300)",300,"RV / Casa rodante",true,"Exterior wash plus wax protection. $12 per foot, minimum $300. "+X_WATER],
  ["rv-full","RV – Full Detail Inside & Out ($16/ft, min. $400)",400,"RV / Casa rodante",true,"Exterior wash and protection plus deep interior cleaning. $16 per foot, minimum $400. "+X_WATER],
  ["x-pet","Extra – Pet Hair Removal",45,"Otro",false,"Add-on for vehicles with pet hair."],
- ["x-petstain","Extra – Pet Hair + Stain Removal",85,"Otro",false,"Add-on for pet hair plus stains that need extraction."],
- ["x-shampoo","Extra – Seat Shampoo & Extraction (per seat)",30,"Otro",false,"Shampoo and hot-water extraction for one seat. Removes everyday stains, spills and odors."],["x-shampoo-all","Extra – Shampoo & Extraction, All Seats",120,"Otro",false,"Shampoo and hot-water extraction for all cloth seats, front and rear. Removes everyday stains, spills and odors. Heavy stains may need extra time and are always confirmed first."],
- ["x-wax","Extra – Wax Application",50,"Otro",false,"Hand or machine wax for extra gloss and temporary paint protection."],
- ["x-carnauba","Extra – Carnauba Wax",30,"Otro",false,"Carnauba wax add-on for a warm, deep shine."],
- ["x-engine","Extra – Engine Bay Detailing",85,"Otro",false,"Safe degreasing and cleaning of the engine bay, with dressing for plastics and rubber."],
- ["x-vacuum","Extra – Vacuum Only",35,"Otro",false,"Regular vacuum only."],
- ["x-mold","Mold Treatment (Interior or Exterior)",55,"Otro",true,"Mold, moss or algae removal inside or outside the vehicle. Quoted on site depending on how much there is, starting at $55. Interior includes cleaning, steam treatment and sanitizing with odor reduction (does not include seat or carpet removal or HVAC treatment)."],
+ ["x-petstain","Extra – Stain Removal",20,"Otro",true,"Spot treatment for stains on seats, carpet or mats. Starting at $20 depending on the size and type of stain."],
+ ["x-shampoo","Extra – Seat Shampoo & Extraction (per seat)",30,"Otro",false,"Shampoo and hot-water extraction for one seat. Removes everyday stains, spills and odors. $30 per seat."],
+ ["x-carnauba","Extra – Carnauba Wax",35,"Otro",false,"Carnauba wax add-on for a warm, deep shine."],
+ ["x-cerwax","Extra – Ceramic Wax",45,"Otro",false,"Ceramic wax add-on for strong gloss, water beading and longer-lasting protection than a regular wax."],
+ ["x-engine","Extra – Engine Bay Detailing",120,"Otro",false,"Safe degreasing and cleaning of the engine bay, with dressing for plastics and rubber."],
+ ["x-mold","Mold Treatment – Interior",55,"Otro",true,"Mold removal inside the vehicle: cleaning, steam treatment and sanitizing with odor reduction. Starting at $55 depending on how much there is (does not include seat or carpet removal or HVAC treatment)."],
+ ["x-mold-ext","Mold Treatment – Exterior",30,"Otro",true,"Moss, mold or algae removal from paint, glass, trim and seals. Starting at $30 depending on how much there is."],
+ ["x-organic","Organic Matter Treatment – Interior",85,"Otro",true,"Cleaning and sanitizing of organic messes inside the vehicle, such as vomit, food, blood or other bodily fluids, with extraction, steam and odor reduction. Starting at $85 depending on the area and amount."],
  ["fab-front","Fabric Protection – Front Seats",75,"Protección de tela",true,"A hydrophobic coating (GYEON Q² FabricCoat) for cloth seats, carpets and mats. It helps liquids bead up so spills and dirt are easier to clean. It does not make fabric stain-proof. Lasts up to 6 months depending on use and cleaning. Not for leather or vinyl. Protection only: for clean fabric in good condition. From $75 car, $85 SUV, $90 large SUV. Heavy stains, pet hair, odors or mold are quoted before we start. Keep the vehicle dry and avoid heavy use for 12 hours after the service."],
  ["fab-seats-car","Fabric Protection – All Seats – Car / Sedan",125,"Protección de tela",true,"A hydrophobic coating (GYEON Q² FabricCoat) for cloth seats, carpets and mats. It helps liquids bead up so spills and dirt are easier to clean. It does not make fabric stain-proof. Lasts up to 6 months depending on use and cleaning. Not for leather or vinyl. Protection only: for clean fabric in good condition. Heavy stains, pet hair, odors or mold are quoted before we start. Keep the vehicle dry and avoid heavy use for 12 hours after the service."],
  ["fab-seats-suv","Fabric Protection – All Seats – SUV / 2-Row",150,"Protección de tela",true,"A hydrophobic coating (GYEON Q² FabricCoat) for cloth seats, carpets and mats. It helps liquids bead up so spills and dirt are easier to clean. It does not make fabric stain-proof. Lasts up to 6 months depending on use and cleaning. Not for leather or vinyl. Protection only: for clean fabric in good condition. Heavy stains, pet hair, odors or mold are quoted before we start. Keep the vehicle dry and avoid heavy use for 12 hours after the service."],
@@ -581,6 +582,7 @@ const DESC_WEB={"full": "Our most complete service, covering your vehicle inside
 function descWeb(k){if(DESC_WEB[k])return DESC_WEB[k];const p=k.split('-')[0];if(['full','int','ext'].includes(p))return DESC_WEB[p];if(p==='fab')return DESC_WEB.fab;return null}
 CATALOGO_WEB.forEach(e=>{const d=descWeb(e[0]);if(d)e[5]=d});
 
+const servActivos=()=>S.servicios.filter(s=>s.activo!==false);
 function servInfo(nombre){const s=S.servicios.find(x=>x.nombre===nombre);if(!s||!s.descripcion)return "";return '<div class="kv" style="padding:10px 14px"><p style="margin:0;font-weight:700">'+esc(precioTxt(s))+'</p><p class="note" style="margin:4px 0 0;white-space:pre-line">'+esc(s.descripcion)+'</p></div>'}
 function precioTxt(s){return (s.desde?"desde ":"")+money(s.precio)}
 async function agregarNuevos(){try{for(const [k,n,p,c,desde,d] of CATALOGO_WEB){if(!k.startsWith("fab-"))continue;if(byId("servicios","web-"+k))continue;await setDoc(fsDoc(fs,"servicios","web-"+k),{nombre:n,precio:p,categoria:c,desde:desde,descripcion:d,duracion:"",actualizado:Date.now()})}}catch(e){}}
@@ -595,10 +597,12 @@ function precioPara(nombre,cid){const x=precioInfo(nombre,cid);return x.precio?x
 function clubAhorro(items,cid){if(esSocio(cid))return 0;return items.reduce((a,x)=>{const k=keyDeNombre(x.servicio),sv=S.servicios.find(y=>y.nombre===x.servicio),n=sv?num(sv.precio):0,ps=k?precioSocio(k,n):null;return a+(ps!=null?Math.max(0,num(x.precio)-ps):0)},0)}
 async function asegurarClub(){try{if(!S.planes)return;const want=[["club",CLUB.nombre,CLUB.cuota],["club2",CLUB.nombre+" – 2º vehículo",CLUB.cuota2]];
   for(const [id,nombre,precio] of want){if(byId("planes",id))continue;await setDoc(fsDoc(fs,"planes",id),{nombre,precio,frecuencia:"anual",incluidos:0,club:true,descripcion:"Precio de socio por 12 meses: $"+CLUB.menos+" menos en Full, Interior y Exterior, y "+CLUB.pctExtras+"% menos en extras. Precio congelado y prioridad para agendar.",actualizado:Date.now()})}}catch(e){}}
-async function migrarCatalogo(){try{if(num(S.ajustes&&S.ajustes.catWeb)>=5)return;for(const [k,n,p,c,desde,d] of CATALOGO_WEB){const id="web-"+k,sv=byId("servicios",id);
-  if(!sv){await setDoc(fsDoc(fs,"servicios",id),{nombre:n,precio:p,categoria:c,desde:desde,descripcion:d,duracion:"",actualizado:Date.now()});continue}
-  if(sv.nombre!==n||num(sv.precio)!==p||sv.categoria!==c||!!sv.desde!==desde)await setDoc(fsDoc(fs,"servicios",id),{nombre:n,precio:p,categoria:c,desde:desde,actualizado:Date.now()},{merge:true})}
-  await saveAjustes(Object.assign({},S.ajustes,{catWeb:5}))}catch(e){}}
+// lista única (dic 2026): actualiza cada servicio oficial y oculta todo lo que no está en la lista (nombres repetidos o viejos)
+async function migrarCatalogo(){try{if(num(S.ajustes&&S.ajustes.catWeb)>=6)return;const ids=new Set();for(const [k,n,p,c,desde,d] of CATALOGO_WEB){const id="web-"+k,sv=byId("servicios",id);ids.add(id);
+  if(!sv){await setDoc(fsDoc(fs,"servicios",id),{nombre:n,precio:p,categoria:c,desde:desde,descripcion:d,duracion:"",activo:true,actualizado:Date.now()});continue}
+  if(sv.nombre!==n||num(sv.precio)!==p||sv.categoria!==c||!!sv.desde!==desde||sv.descripcion!==d||sv.activo===false)await setDoc(fsDoc(fs,"servicios",id),{nombre:n,precio:p,categoria:c,desde:desde,descripcion:d,activo:true,actualizado:Date.now()},{merge:true})}
+  for(const v of S.servicios){if(!ids.has(v.id)&&v.activo!==false)await setDoc(fsDoc(fs,"servicios",v.id),{activo:false,actualizado:Date.now()},{merge:true})}
+  await saveAjustes(Object.assign({},S.ajustes,{catWeb:6}))}catch(e){}}
 async function migrarMoho(){try{const sv=byId("servicios","web-x-mold");if(sv&&num(sv.precio)===475){const c=CATALOGO_WEB.find(x=>x[0]==="x-mold");await save("servicios",Object.assign({},sv,{nombre:c[1],precio:c[2],desde:true,descripcion:c[5]}))}}catch(e){}}
 async function cargarCatalogoWeb(){
   if(!(await askConfirm("¿Reemplazar tu lista de servicios por la lista oficial con los precios de tu sitio web? Tus citas y cotizaciones anteriores no cambian.","Sí, reemplazar")))return;
@@ -881,7 +885,7 @@ function vMembresias(){
 function vServicios(){
   let h='<div class="section"><h2><span style="font-size:22px">Servicios y precios</span><button type="button" class="btn sm pri" data-act="newServ">+ Nuevo</button></h2><p class="note" style="margin:0">Estos precios y descripciones se llenan solos al agendar citas y armar cotizaciones. Los socios del '+CLUB.nombre+' pagan $'+CLUB.menos+' menos en Full, Interior y Exterior, y '+CLUB.pctExtras+'% menos en extras; la app les pone su precio sola.</p><div class="btns"><button type="button" class="btn sm dark" data-act="cargarCatalogoWeb">Cargar lista oficial (precios del sitio web)</button></div></div>';
   if(!S.servicios.length)return h+'<div class="empty">Agrega tus servicios uno por uno, o empieza con una lista común y ponle tus precios.<button type="button" class="btn sm pri" data-act="seedServ">Agregar lista común</button></div>';
-  const cats={};S.servicios.forEach(s=>{(cats[s.categoria||"Otro"]=cats[s.categoria||"Otro"]||[]).push(s)});
+  const cats={};servActivos().forEach(s=>{(cats[s.categoria||"Otro"]=cats[s.categoria||"Otro"]||[]).push(s)});
   Object.keys(cats).forEach(k=>{h+='<div class="day">'+esc(k)+'</div><div class="list">'+cats[k].sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"")).map(s=>'<button type="button" class="row" data-act="editServ" data-id="'+s.id+'"><div class="main"><span class="t">'+esc(s.nombre)+'</span>'+(s.descripcion?'<span class="s">'+esc(s.descripcion.length>110?s.descripcion.slice(0,110)+"…":s.descripcion)+'</span>':"")+(s.duracion?'<span class="s">'+esc(s.duracion)+'</span>':"")+'</div><div class="r"><b>'+(num(s.precio)?esc(precioTxt(s)):'<span class="pill p-warn">Sin precio</span>')+'</b>'+(()=>{const k=String(s.id).startsWith("web-")?s.id.slice(4):null,ps=k?precioSocio(k,num(s.precio)):null;return ps!=null?'<span class="s">Socio '+money(ps)+'</span>':""})()+'</div></button>').join("")+'</div>'});
   return h;
 }
@@ -1122,9 +1126,9 @@ async function submitSolCancel(f){const o=fd(f),x=byId("solicitudes",o.id);if(!x
   await save("solicitudes",Object.assign({},x,{estado:"rechazada",motivoCancel:o.motivo,notaCancel:o.nota||"",clienteId:c?c.id:""}));closeSheet();toast(c?"Guardado. El cliente quedó en tu lista.":"Solicitud guardada como no agendada")}
 // --- guía de servicios ---
 const CASO="Se cotiza según el caso";
-const X_INT_G=[["Pelo de mascota en alfombras, asientos o cajuela","x-pet"],["Pelo de mascota + manchas que necesitan extracción","x-petstain"],["Manchas en asientos que necesitan shampoo y extracción","x-shampoo"],["Manchas en alfombras que necesitan extracción",null],["Suciedad excesiva: lodo, arena, mucha basura o derrames",null],["Moho en el interior","x-mold"]];
-const X_EXT_G=[["Suciedad excesiva: lodo pegado, mucho polvo o tierra de camino",null],["Musgo, moho o lama acumulada en la pintura, vidrios o molduras","x-mold"]];
-const OPC_EXT=[["Cera a mano o máquina","x-wax"],["Cera carnauba","x-carnauba"],["Limpieza del motor","x-engine"],["Restauración de rines (por rin)","wheel"]];
+const X_INT_G=[["Pelo de mascota en alfombras, asientos o cajuela","x-pet"],["Manchas en asientos, alfombra o tapetes (desde $20)","x-petstain"],["Manchas en asientos que necesitan shampoo y extracción","x-shampoo"],["Manchas en alfombras que necesitan extracción",null],["Suciedad excesiva: lodo, arena, mucha basura o derrames",null],["Moho en el interior","x-mold"],["Materia orgánica: vómito, comida, sangre o fluidos","x-organic"]];
+const X_EXT_G=[["Suciedad excesiva: lodo pegado, mucho polvo o tierra de camino",null],["Musgo, moho o lama acumulada en la pintura, vidrios o molduras","x-mold-ext"]];
+const OPC_EXT=[["Cera carnauba","x-carnauba"],["Cera cerámica","x-cerwax"],["Limpieza del motor","x-engine"],["Restauración de rines (por rin)","wheel"]];
 const X_AGUA=[["Mucha oxidación",null],["Moho u hongos",null],["Manchas de agua dura",null],["Excremento de aves o manchas fuertes",null]];
 const GUIA=[
  {k:"full",t:"Full Detail (por dentro y por fuera)",ids:["full-car","full-suv","full-truck"],inc:["Exterior: prelavado con espuma y lavado a mano","Descontaminación de la pintura","Rines, llantas y aros","Vidrios sin rayas","Interior: aspirado completo y limpieza de superficies","Restauración de plásticos y molduras","Ventanas por dentro","Eliminación de olores"],x:X_INT_G.concat(X_EXT_G),opc:OPC_EXT},
@@ -1133,7 +1137,8 @@ const GUIA=[
  {k:"paint",t:"Paint Correction (corrección de pintura)",ids:["paint"],inc:["Pulido a máquina para quitar remolinos, rayones ligeros y raspones","Devuelve profundidad, claridad y brillo","Ideal antes de un recubrimiento cerámico"],x:[["Rayones profundos o pintura muy dañada",null],["Vehículo grande",null]],nota:"El precio depende del tamaño y del estado de la pintura. El resultado varía con la profundidad del daño."},
  {k:"ceramic",t:"Ceramic Coating (recubrimiento cerámico)",ids:["ceramic"],inc:["Capa protectora contra sol, lluvia y contaminantes","Brillo profundo tipo vidrio","Lavados más fáciles"],x:[["Pintura que necesita corrección antes de aplicar","paint"],["Vehículo grande",null]],nota:"El precio depende del tamaño y del estado de la pintura."},
  {k:"wheel",t:"Wheel Restoration (rines)",ids:["wheel"],inc:["Reparación de rayones y raspones de banqueta","Acabado limpio y parejo"],x:[["Daño fuerte en el rin",null]],nota:"El precio es por rin y puede variar según el daño."},
- {k:"mold",t:"Tratamiento de moho (interior o exterior)",ids:["x-mold"],inc:["Quitar moho, musgo o lama por dentro o por fuera","Interior: limpieza, vapor y desinfección","Reducción de olor"],x:[],nota:"Se cotiza en el lugar según cuánto moho haya, desde $55 en adelante. No incluye quitar asientos o alfombras ni tratar el sistema de aire."},
+ {k:"mold",t:"Tratamiento de moho (interior o exterior)",ids:["x-mold","x-mold-ext"],inc:["Interior: limpieza, vapor y desinfección, con reducción de olor","Exterior: quitar musgo, moho o lama de pintura, vidrios, molduras y empaques"],x:[],nota:"Se cotiza en el lugar según cuánto moho haya: interior desde $55, exterior desde $30. No incluye quitar asientos o alfombras ni tratar el sistema de aire."},
+ {k:"organic",t:"Tratamiento de materia orgánica (interior)",ids:["x-organic"],inc:["Limpieza y desinfección de vómito, comida, sangre u otros fluidos","Extracción, vapor y reducción de olor"],x:[],nota:"Desde $85, según el área y la cantidad."},
  {k:"fabric",t:"Protección de tela (GYEON Q² FabricCoat)",ids:["fab-front","fab-seats-car","fab-seats-suv","fab-seats-3row","fab-seats-car-ai","fab-seats-suv-ai","fab-seats-3row-ai","fab-pkg-car","fab-pkg-suv","fab-pkg-3row","fab-pkg-car-ai","fab-pkg-suv-ai","fab-pkg-3row-ai","fab-area"],inc:["Inspección y fotos; prueba en una zona oculta (si cambia el color o deja marca, no se aplica)","Aspirado a fondo","Solo protección: para tela limpia y en buen estado","Todo incluido: shampoo y extracción, secado con ventiladores y visita corta de regreso si el secado lo exige","Tapar cuero, vinilo, plástico, cinturones y costuras de airbag; no tratar sillas infantiles","2 capas parejas con guante o cepillo, sin saturar","Fotos finales, prueba de gota de agua y mensaje de cuidado al cliente"],sum:["fab-front","fab-seats-car","fab-pkg-car"],x:[["Manchas fuertes, pelo de mascota, olores o moho",null],["Techo de convertible de tela",null],["Visita extra de más de 30 min por el secado (mínimo $50)",null]],opc:[["Tapetes de tela, alfombra o cajuela sueltos","fab-area"]],nota:"¿Cuál precio? Solo protección si es auto nuevo o recién detallado y un paño blanco húmedo no sale con color. Todo incluido si hay manchas, suciedad, olor o el paño sale sucio. Si ya hiciste el interior con extracción el mismo día, cobra solo protección menos $10 (−$15 en SUV de 3 filas). Curado: 12 horas sin agua ni uso intenso. Dura hasta 6 meses; no prometas más ni digas que es a prueba de manchas. Refuerzo a los 6 meses con tela limpia: 20% menos."},
  {k:"custom",t:"Custom Detail",ids:["custom"],inc:["Combina servicios o áreas específicas","Plan y cotización a la medida del vehículo"],x:[]},
  {k:"boat",t:"Botes",ids:["boat-wash","boat-wax","boat-int"],inc:["Lavado: casco, cubierta y tráiler con espuma ($8 por pie, mín. $150)","Lavado y cera: protege el gelcoat del sol y el agua ($20 por pie, mín. $300)","Interior: desde $250"],x:X_AGUA,nota:"El precio final depende del largo, el tamaño y el estado. Lo extra siempre se confirma con el cliente antes de empezar."},
@@ -1344,7 +1349,7 @@ function copyText(txt){
 }
 const opt=(arr,sel)=>arr.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return '<option value="'+esc(v)+'"'+(String(v)===String(sel)?" selected":"")+'>'+esc(l)+'</option>'}).join("");
 const clienteOpts=sel=>'<option value="">Elige un cliente…</option>'+opt(S.clientes.slice().sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"")).map(c=>[c.id,c.nombre]),sel)+'<option value="__nuevo">+ Cliente nuevo</option>';
-const servOpts=sel=>'<option value="">Elige un servicio…</option>'+opt(S.servicios.slice().sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"")).map(s=>[s.nombre,s.nombre+(num(s.precio)?" · "+precioTxt(s):"")]),sel)+'<option value="__otro">Otro (escribir)</option>';
+const servOpts=sel=>'<option value="">Elige un servicio…</option>'+opt(servActivos().slice().sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"")).map(s=>[s.nombre,s.nombre+(num(s.precio)?" · "+precioTxt(s):"")]),sel)+'<option value="__otro">Otro (escribir)</option>';
 function fd(form){const o={};new FormData(form).forEach((v,k)=>o[k]=typeof v==="string"?v.trim():v);return o}
 
 // --- cliente ---
@@ -1563,7 +1568,7 @@ function formEst(id,pre){
   const e=id?byId("estimaciones",id):Object.assign({fecha:today(),estado:"borrador",items:[{}],validez:"15 días"},pre||{});
   const cli=e.clienteId?byId("clientes",e.clienteId):null; const vehs=cli&&cli.vehiculos?cli.vehiculos:[];
   openSheet(id?"Editar cotización":"Nueva cotización",
-   '<input type="hidden" name="id" value="'+esc(id||"")+'"><datalist id="serv_dl">'+S.servicios.map(s=>'<option value="'+esc(s.nombre)+'"></option>').join("")+'</datalist><div class="f"><label for="es_cli">Cliente</label><select id="es_cli" name="clienteId" data-chg="estCli">'+clienteOpts(e.clienteId)+'</select></div><div id="es_new" class="g2" style="display:none"><div class="f"><label for="es_nn">Nombre</label><input id="es_nn" name="nuevoNombre"></div><div class="f"><label for="es_nt">Teléfono</label><input id="es_nt" name="nuevoTel" type="tel"></div></div><div class="g2"><div class="f"><label for="es_tipo">Tipo</label><select id="es_tipo" name="tipo">'+opt(TIPOS,e.tipo||(vehs[0]&&vehs[0].tipo)||"Auto")+'</select></div><div class="f"><label for="es_veh">Vehículo</label><input id="es_veh" name="vehiculo" value="'+esc(e.vehiculo||(vehs[0]&&vehs[0].desc)||"")+'"></div></div>'+
+   '<input type="hidden" name="id" value="'+esc(id||"")+'"><datalist id="serv_dl">'+servActivos().map(s=>'<option value="'+esc(s.nombre)+'"></option>').join("")+'</datalist><div class="f"><label for="es_cli">Cliente</label><select id="es_cli" name="clienteId" data-chg="estCli">'+clienteOpts(e.clienteId)+'</select></div><div id="es_new" class="g2" style="display:none"><div class="f"><label for="es_nn">Nombre</label><input id="es_nn" name="nuevoNombre"></div><div class="f"><label for="es_nt">Teléfono</label><input id="es_nt" name="nuevoTel" type="tel"></div></div><div class="g2"><div class="f"><label for="es_tipo">Tipo</label><select id="es_tipo" name="tipo">'+opt(TIPOS,e.tipo||(vehs[0]&&vehs[0].tipo)||"Auto")+'</select></div><div class="f"><label for="es_veh">Vehículo</label><input id="es_veh" name="vehiculo" value="'+esc(e.vehiculo||(vehs[0]&&vehs[0].desc)||"")+'"></div></div>'+
    '<div class="f"><label>Servicios</label><div style="display:grid;grid-template-columns:1fr 64px 92px 34px;gap:6px;font-size:12px;color:var(--muted);font-weight:700"><span>Descripción</span><span>Cant.</span><span>Precio</span><span></span></div><div id="items" style="display:flex;flex-direction:column;gap:6px">'+(e.items&&e.items.length?e.items:[{}]).map(itemRow).join("")+'</div><button type="button" class="btn sm" style="align-self:flex-start" data-act="addItem">+ Agregar línea</button></div>'+
    '<div class="g2"><div class="f"><label for="es_d">Descuento ($)</label><input id="es_d" name="descuento" inputmode="decimal" value="'+esc(e.descuento||"")+'" data-inp="estTot"></div><div class="f"><label for="es_v">Válida por</label><input id="es_v" name="validez" value="'+esc(e.validez)+'"></div></div><div class="total"><span>Total</span><span id="es_total">'+money(estTotal(e))+'</span></div>'+
    '<div class="g2"><div class="f"><label for="es_f">Fecha</label><input id="es_f" name="fecha" type="date" value="'+esc(e.fecha)+'"></div><div class="f"><label for="es_e">Estado</label><select id="es_e" name="estado">'+opt([["borrador","Borrador"],["enviada","Enviada"],["aceptada","Aceptada"],["rechazada","Rechazada"]],e.estado)+'</select></div></div><div class="f"><label for="es_n">Notas para el cliente</label><textarea id="es_n" name="notas" placeholder="Qué incluye, condiciones, tiempo estimado…">'+esc(e.notas)+'</textarea></div>',

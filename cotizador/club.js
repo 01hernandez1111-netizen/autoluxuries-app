@@ -12,14 +12,14 @@ export const CLUB = {
 };
 
 // precio de socio fijo para los extras más comunes; los demás, 15% menos
-const EXTRAS_SOCIO = { "x-pet": 39, "x-petstain": 72, "x-shampoo": 25, "x-shampoo-all": 99 };
+const EXTRAS_SOCIO = { "x-pet": 39, "x-shampoo": 25 };
 
 // precios antes del 1 de diciembre de 2026 (para los clientes de siempre)
 export const PRECIOS_ANTES = {
   "full-car": 235, "full-suv": 285, "full-truck": 320,
   "int-car": 135, "int-suv": 165, "int-truck": 165,
   "ext-car": 95, "ext-suv": 125, "ext-truck": 145,
-  "x-pet": 35, "x-petstain": 70, "x-shampoo": 15
+  "x-pet": 35, "x-shampoo": 15
 };
 
 // precio de socio de un servicio (clave del sitio web); null si el Club no le aplica

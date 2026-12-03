@@ -217,7 +217,7 @@ window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});wi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { costoProductos, herramientasPorTrabajo, costoMilla, estadoDeDireccion } from "./costos.js?v=20261201f";
+import { costoProductos, herramientasPorTrabajo, costoMilla, estadoDeDireccion } from "./costos.js?v=20261203a";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fbApp = initializeApp({apiKey:"AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",authDomain:"autoluxuries.firebaseapp.com",projectId:"autoluxuries",storageBucket:"autoluxuries.firebasestorage.app",messagingSenderId:"315079290347",appId:"1:315079290347:web:2f9f470fae7721bce73dae"});
@@ -652,7 +652,7 @@ function vImpuestos(){const t=today(),y=toD(t).getFullYear(),cfg=C();const k=cal
   if(lst.length)h+='<div class="card"><h2>Impuestos que ya pagaste</h2><div class="list">'+lst.map(p=>'<div class="row"><div><div class="t">'+esc(p.trimestre)+'</div><div class="s">'+esc(fDate(p.fecha))+'</div></div><div class="r"><b>'+money(p.monto)+'</b><div><button class="btn" style="padding:3px 10px;font-size:12px" data-a="delImp" data-v="'+p.id+'">Borrar</button></div></div></div>').join("")+'</div></div>';
   h+='<p class="note">Todo esto es un estimado para que sepas cuánto apartar. Confirma las cantidades exactas con tu contador.</p>';
   return h}
-function vAjustes(){const cfg=C();const servs=[...new Set(S.servicios.map(s=>s.nombre).filter(Boolean).concat(S.citas.flatMap(c=>itemsOf(c).map(x=>x.servicio)).filter(Boolean)))].sort();
+function vAjustes(){const cfg=C();const servs=[...new Set(S.servicios.filter(s=>s.activo!==false).map(s=>s.nombre).filter(Boolean).concat(S.citas.flatMap(c=>itemsOf(c).map(x=>x.servicio)).filter(Boolean)))].sort();
   let h='<h1>Ajustes</h1><form class="card" data-f="cfg"><h2>Tu meta</h2><div class="f"><label for="a_meta">Meta de ganancia al mes (antes de impuestos)</label><input id="a_meta" name="metaMes" inputmode="decimal" value="'+esc(cfg.metaMes||"")+'" placeholder="Ej: 4000"></div><p class="note">La meta de la semana se calcula sola a partir de esta.</p><div class="f"><label for="a_mh">Meta de ganancia por hora (para alertas de precio)</label><input id="a_mh" name="metaHora" inputmode="decimal" value="'+(num(cfg.metaHora)||50)+'"></div><div class="f"><label for="a_ph">Tu pago por hora de trabajo</label><input id="a_ph" name="pagoHora" inputmode="decimal" value="'+pagoHora()+'"></div><p class="note">Se usa con las horas del cronómetro de cada cita. También se cambia en la app de citas.</p><h2 style="margin-top:18px">Impuestos</h2>'+
   '<div class="f"><label for="a_r">Impuesto federal sobre la renta (%)</label><input id="a_r" name="pctRenta" inputmode="decimal" value="'+cfg.pctRenta+'"></div><p class="note">Para la mayoría de los negocios chicos es entre 10% y 12%. Pregúntale a tu contador cuál es el tuyo.</p>'+
   '<label class="chk"><input type="checkbox" name="seguroSocial" '+(cfg.seguroSocial?"checked":"")+'> Contar Seguro Social y Medicare (15.3%)</label>'+

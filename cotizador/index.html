@@ -274,10 +274,10 @@ window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});wi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261201f";
-import { CATALOGO } from "./catalogo.js?v=20261201f";
-import { CLUB, precioSocio, precioCliente } from "./club.js?v=20261201f";
-import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261201f";
+import { KITS, PRODUCTOS_DEF, HERRAMIENTAS_DEF, costoKit, herramientasPorTrabajo, costoMilla, costoProductos } from "./costos.js?v=20261203a";
+import { CATALOGO } from "./catalogo.js?v=20261203a";
+import { CLUB, precioSocio, precioCliente } from "./club.js?v=20261203a";
+import { TRABAJOS, detectar, palabrasClave, norm } from "./trabajos.js?v=20261203a";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fbApp = initializeApp({apiKey:"AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",authDomain:"autoluxuries.firebaseapp.com",projectId:"autoluxuries",storageBucket:"autoluxuries.firebasestorage.app",messagingSenderId:"315079290347",appId:"1:315079290347:web:2f9f470fae7721bce73dae"});
@@ -322,12 +322,12 @@ const META={
  "paint":{h:6,p:25,a:"ext"},"ceramic":{h:10,p:120,a:"ext"},"custom":{h:3,p:10,a:"ambos"},"wheel":{h:1.5,p:12,a:"x"},
  "boat-wash":{ft:{rate:8,min:150,h:.08,p:.4},a:"ext"},"boat-wax":{ft:{rate:20,min:300,h:.2,p:1},a:"ext"},"boat-int":{h:3,p:15,a:"int"},
  "rv-wash":{ft:{rate:5,min:150,h:.06,p:.3},a:"ext"},"rv-wax":{ft:{rate:12,min:300,h:.15,p:.8},a:"ext"},"rv-full":{ft:{rate:16,min:400,h:.22,p:1.2},a:"ambos"},
- "x-pet":{h:.75,p:2,a:"x"},"x-petstain":{h:1.25,p:5,a:"x"},"x-shampoo":{h:.5,p:4,a:"x"},"x-shampoo-all":{h:2,p:16,a:"x"},"x-wax":{h:.75,p:6,a:"x"},"x-carnauba":{h:.5,p:6,a:"x"},"x-engine":{h:1,p:6,a:"x"},"x-vacuum":{h:.75,p:1,a:"int"},"x-mold":{h:1,p:8,a:"x"},
+ "x-pet":{h:.75,p:2,a:"x"},"x-petstain":{h:.5,p:3,a:"x"},"x-shampoo":{h:.5,p:4,a:"x"},"x-shampoo-all":{h:2,p:16,a:"x"},"x-wax":{h:.75,p:6,a:"x"},"x-carnauba":{h:.5,p:6,a:"x"},"x-engine":{h:1.25,p:7,a:"x"},"x-cerwax":{h:.75,p:8,a:"x"},"x-mold-ext":{h:.75,p:5,a:"x"},"x-organic":{h:1.5,p:8,a:"x"},"x-vacuum":{h:.75,p:1,a:"int"},"x-mold":{h:1,p:8,a:"x"},
  "fab-front":{h:.75,p:15,a:"x"},"fab-seats-car":{h:1,p:25,a:"x"},"fab-seats-suv":{h:1.25,p:30,a:"x"},"fab-seats-3row":{h:1.5,p:38,a:"x"},
  "fab-seats-car-ai":{h:3,p:33,a:"x"},"fab-seats-suv-ai":{h:3.75,p:40,a:"x"},"fab-seats-3row-ai":{h:4.5,p:50,a:"x"},
  "fab-pkg-car":{h:1.75,p:45,a:"x"},"fab-pkg-suv":{h:2.25,p:55,a:"x"},"fab-pkg-3row":{h:3,p:70,a:"x"},
  "fab-pkg-car-ai":{h:4.75,p:58,a:"x"},"fab-pkg-suv-ai":{h:5.75,p:70,a:"x"},"fab-pkg-3row-ai":{h:7,p:90,a:"x"},"fab-area":{h:.5,p:10,a:"x"}};
-const CANT=["x-shampoo","x-mold","fab-area","wheel"];
+const CANT=["x-shampoo","x-petstain","x-mold","x-mold-ext","fab-area","wheel"];
 const keyOf=s=>String(s.id||"").startsWith("web-")?s.id.slice(4):s.id;
 // los servicios del sitio web salen del catálogo (nombre y precio siempre correctos); los tuyos, de la app de citas
 function servs(){const out=CATALOGO.map(([k,n,p,c,desde])=>{const d=byId("servicios","web-"+k)||{};return Object.assign({},d,{id:"web-"+k,key:k,nombre:n,precio:p,categoria:c,desde})}).filter(s=>s.activo!==false);
@@ -429,11 +429,11 @@ function jobsHTML(k){const det=detectados();if(!det.length)return (W.quiere||W.n
   det.filter(j=>j.serv).forEach(j=>{const s=servByKey(servDeJob(j));if(!s)return;const ya=W.items.some(x=>x.key===s.key);h+='<div class="job sv"><span>'+esc(j.n)+'</span><small>'+(ya?"Ya va en: ":"Se cobra con el servicio: ")+esc(s.nombre)+'</small>'+(ya?"":'<button type="button" class="chip" data-a="sugAdd" data-k="'+esc(s.key)+'" data-c="1">+ Agregar '+money0(num(s.precio))+'</button>')+'</div>'});
   return h+'</div>'}
 function sugerencias(){const w=W,i=w.insp,tiene=k=>w.items.some(x=>x.key===k),out=[];const add=(k,c,por)=>{const s=servByKey(k);if(s&&!tiene(k))out.push([k,c||1,s,por])};
-  if(i.mascotas==="poco")add("x-pet",1,"pelo de mascota");if(i.mascotas==="mucho")add(i.manchas!=="no"?"x-petstain":"x-pet",1,"mucho pelo de mascota");
-  if(i.manchas==="algunas")add("x-shampoo",2,"manchas");if(i.manchas==="muchas")add("x-shampoo-all",1,"muchas manchas");
-  if(i.moho!=="no")add("x-mold",i.moho==="ambos"?2:1,"moho o lama");
+  if(i.mascotas==="poco")add("x-pet",1,"pelo de mascota");if(i.mascotas==="mucho"){add("x-pet",1,"mucho pelo de mascota");if(i.manchas!=="no")add("x-petstain",1,"manchas de mascota")}
+  if(i.manchas==="algunas")add("x-shampoo",2,"manchas");if(i.manchas==="muchas")add("x-shampoo",5,"muchas manchas");
+  if(i.moho==="int"||i.moho==="ambos")add("x-mold",1,"moho adentro");if(i.moho==="ext"||i.moho==="ambos")add("x-mold-ext",1,"moho o lama afuera");
   if(i.pintura==="rayones")add("paint",1,"rayones en la pintura");
-  detectados(w).filter(j=>j.serv).forEach(j=>add(servDeJob(j,w),1,"lo que escribiste"));if(i.pintura==="opaca"&&!tiene("paint"))add("x-wax",1,"pintura opaca");
+  detectados(w).filter(j=>j.serv).forEach(j=>add(servDeJob(j,w),1,"lo que escribiste"));if(i.pintura==="opaca"&&!tiene("paint"))add("x-cerwax",1,"pintura opaca");
   if(!w.items.some(x=>!/^(x-|fab-|wheel)/.test(x.key))){const t=w.tipo,suf=t==="Auto"?"car":t==="Pickup"?"truck":"suv";if(t==="Bote")add("boat-wash",1,"punto de partida");else if(t==="RV / Casa rodante")add("rv-wash",1,"punto de partida");else{const q=(w.quiere+" "+w.necesita).toLowerCase();const k=/inter|asiento|alfombra|seat|carpet/.test(q)&&!/exter|lavad|wash|cera/.test(q)?"int":/exter|wash|lavad/.test(q)&&!/inter/.test(q)?"ext":"full";add(k+"-"+suf,1,"según el vehículo")}}
   if(!out.length)return "";
   return '<div class="sug"><p class="note" style="margin:0 0 6px">Sugerido por tu inspección</p>'+out.map(([k,c,s,por])=>'<button type="button" class="chip" data-a="sugAdd" data-k="'+esc(k)+'" data-c="'+c+'">+ '+esc(s.nombre)+(c>1?" ×"+c:"")+' <small>'+esc(por)+'</small></button>').join("")+'</div>'}
