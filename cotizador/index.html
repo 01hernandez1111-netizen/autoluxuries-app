@@ -507,7 +507,7 @@ function vVer(){const e=byId("estimaciones",VER);if(!e)return '<p class="empty">
   if(cita&&num(cita.horasReales)&&k)h+='<div class="tip '+(cita.horasReales<=k.H+.25?"good":"warn")+'"><span class="ic">⏱️</span><div>Estimaste <b>'+hTxt(k.H)+'</b> y tardaste <b>'+hTxt(cita.horasReales)+'</b>. Con lo que tardaste te quedaron unos <b>'+money0(k.net/cita.horasReales)+' por hora</b>.</div></div>';
   if(c.quiere||c.necesita)h+='<div class="card">'+(c.quiere?'<p style="margin:0"><b>Quiere:</b> '+esc(c.quiere)+'</p>':"")+(c.necesita?'<p style="margin:6px 0 0"><b>Necesita:</b> '+esc(c.necesita)+'</p>':"")+'</div>';
   h+='<div class="card"><h2>Fotos</h2><div id="fotos" class="fotos"></div></div>';
-  h+='<div class="card"><h2>Mandar al cliente</h2><div class="btns" style="margin-top:0"><button type="button" class="btn pri" data-a="pdf" data-l="en">PDF en inglés</button><button type="button" class="btn" data-a="pdf" data-l="es">PDF en español</button><button type="button" class="btn" data-a="sms" data-l="en">Mensaje en inglés</button><button type="button" class="btn" data-a="sms" data-l="es">Mensaje en español</button></div>'+(e.estado==="borrador"?'<button type="button" class="btn" style="width:100%;margin-top:8px" data-a="estado" data-v="enviada">Marcar como enviada</button>':"")+'</div>';
+  h+='<div class="card"><h2>Mandar al cliente</h2><div class="btns" style="margin-top:0"><button type="button" class="btn pri" data-a="pdf" data-l="en">PDF en inglés</button><button type="button" class="btn" data-a="pdf" data-l="es">PDF en español</button><button type="button" class="btn" data-a="sms" data-l="en">Mensaje en inglés</button><button type="button" class="btn" data-a="sms" data-l="es">Mensaje en español</button><button type="button" class="btn pri" data-a="enlace" data-l="en">Enlace en inglés</button><button type="button" class="btn" data-a="enlace" data-l="es">Enlace en español</button></div><p class="note" style="margin:8px 0 0">El enlace llega como texto normal: el cliente abre su cotización en internet y la puede guardar como PDF.</p>'+(e.estado==="borrador"?'<button type="button" class="btn" style="width:100%;margin-top:8px" data-a="estado" data-v="enviada">Marcar como enviada</button>':"")+'</div>';
   h+='<div class="btns">'+(cita?'<a class="btn" href="../#citas">Ver la cita en tu app</a>':'<button type="button" class="btn pri" data-a="agendar">Aceptó: agendar cita</button><button type="button" class="btn" data-a="estado" data-v="rechazada">No aceptó</button>')+'<button type="button" class="btn" data-a="editar">Editar</button><button type="button" class="btn danger" data-a="borrarEst">Borrar</button></div>';
   return h}
 
@@ -601,6 +601,18 @@ function trad(d,lang){if(lang!=="es")return d;let t=String(d).replace("Condition
 function smsCliente(lang){const e=byId("estimaciones",VER);if(!e)return;const cl=byId("clientes",e.clienteId)||{};const t=textoCliente(e,lang);const tel=String(cl.telefono||"").replace(/[^\d+]/g,"");
   if(!e.estado||e.estado==="borrador")guardar("estimaciones",Object.assign({},e,{estado:"enviada"}),e.id);
   location.href="sms:"+tel+"&body="+encodeURIComponent(t)}
+// enlace público: el cliente ve su cotización en cotizacion.html (se guarda en "progreso", que solo se puede leer con el enlace)
+async function enlaceCliente(lang){const e=byId("estimaciones",VER);if(!e)return;const en=lang==="en",cl=byId("clientes",e.clienteId)||{};
+  const pid=e.pubId||("q"+uid()+uid().slice(0,8));
+  const data={tipo:"cotizacion",lang,numero:e.numero||"",fecha:e.fecha||today(),vence:addDays(e.fecha||today(),parseInt(e.validez)||15),nombre:cl.nombre||"",vehiculo:e.vehiculo||"",
+    items:(e.items||[]).map(i=>({d:trad(i.desc,lang),q:num(i.cant)||1,a:Math.round(num(i.cant||1)*num(i.precio)*100)/100})),descuento:num(e.descuento),total:totalEst(e),notas:e.notas||"",actualizado:Date.now()};
+  try{await setDoc(doc(fs,"progreso",pid),data)}catch(x){console.error(x);return toast("No se pudo crear el enlace. Revisa tu señal.")}
+  const upd={estado:(!e.estado||e.estado==="borrador")?"enviada":e.estado,pubId:pid};guardar("estimaciones",Object.assign({},e,upd),e.id);
+  const url=new URL("../cotizacion.html?id="+pid,location.href).href;const first=(cl.nombre||"").split(" ")[0];
+  const t=en?"Hi "+first+", here is your estimate from AutoLuxuries Auto Detailing"+(e.vehiculo?" for your "+e.vehiculo:"")+": "+url+"\nTotal: "+money(totalEst(e))+". Reply YES to book, or text me any questions.":"Hola "+first+", aquí está su cotización de AutoLuxuries Auto Detailing"+(e.vehiculo?" para su "+e.vehiculo:"")+": "+url+"\nTotal: "+money(totalEst(e))+". Responda SÍ para agendar, o escríbame si tiene preguntas.";
+  try{await navigator.clipboard.writeText(url)}catch(x){}
+  if(navigator.share){try{await navigator.share({text:t});return}catch(x){if(x&&x.name==="AbortError")return}}
+  const tel=String(cl.telefono||"").replace(/[^\d+]/g,"");location.href="sms:"+tel+"&body="+encodeURIComponent(t)}
 const WIN={0x2013:0x96,0x2014:0x97,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x20AC:0x80,0x2122:0x99};
 function pdfStr(t){let o="";for(const ch of String(t)){let c=ch.codePointAt(0);if(WIN[c])c=WIN[c];else if(c>255)c=63;const x=String.fromCharCode(c);o+=(x==="("||x===")"||x==="\\")?"\\"+x:x}return o}
 const HW={" ":278,"$":556,".":278,",":278,"-":333,"(":333,")":333,"/":278,":":278,"%":889,"i":222,"l":222,"j":222,"t":278,"f":278,"r":333,"m":833,"w":722,"I":278,"M":833,"W":944};
@@ -693,6 +705,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
   if(a==="ver"){VER=b.dataset.id;TAB="ver";location.hash="ver";render();return}
   if(a==="pdf")return pdfCliente(b.dataset.l);
   if(a==="sms")return smsCliente(b.dataset.l);
+  if(a==="enlace")return enlaceCliente(b.dataset.l);
   if(a==="estado"){const x=byId("estimaciones",VER);if(x){await guardar("estimaciones",Object.assign({},x,{estado:b.dataset.v}),x.id);toast(b.dataset.v==="enviada"?"Marcada como enviada":"Guardado")}return}
   if(a==="agendar")return agendar();
   if(a==="agendarOk")return agendarOk();
