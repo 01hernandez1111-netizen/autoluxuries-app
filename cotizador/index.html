@@ -352,6 +352,18 @@ const NIVEL={ligera:.85,normal:1,sucia:1.25,muy:1.5};
 const nuevaW=()=>({id:uid(),nuevo:true,clienteId:"",nuevoNombre:"",nuevoTel:"",tipo:"Auto",vehiculo:"",ft:"",direccion:"",millas:"",insp:{int:"normal",ext:"normal",mascotas:"no",manchas:"no",moho:"no",olor:false,pintura:"buena"},quiere:"",necesita:"",items:[],extraH:"",extraP:"",extraNombre:"",jobs:{},precioFinal:"",notas:""});
 let W=null;try{W=JSON.parse(localStorage.getItem("cot_borrador")||"null")}catch(e){}if(!W||!W.insp)W=nuevaW();if(!W.jobs)W.jobs={};
 function guardarBorrador(){try{localStorage.setItem("cot_borrador",JSON.stringify(W))}catch(e){}}
+// ---------- importar cotizaciones desde un enlace (?importar=...) ----------
+let IMPORTAR=null;try{const qi=new URLSearchParams(location.search).get("importar");if(qi){const b=atob(qi.replace(/-/g,"+").replace(/_/g,"/"));IMPORTAR=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));history.replaceState(null,"",location.pathname+"#lista")}}catch(e){console.error(e);IMPORTAR=null}
+async function importarCots(){const P=IMPORTAR;IMPORTAR=null;if(!P||!Array.isArray(P.e)||!P.e.length)return;
+  try{const c=P.c||{};const dig=s=>String(s||"").replace(/\D/g,"").slice(-10);
+    let cli=c.telefono?S.clientes.find(x=>dig(x.telefono)&&dig(x.telefono)===dig(c.telefono)):null;let clienteId=cli?cli.id:(c.id||uid());
+    if(!cli){const vs=[];P.e.forEach(e=>{if(e.vehiculo&&!vs.some(v=>v.desc===e.vehiculo))vs.push({tipo:e.tipo||"Otro",desc:e.vehiculo})});await guardar("clientes",{nombre:String(c.nombre||"Cliente"),telefono:String(c.telefono||""),direccion:String(c.direccion||""),vehiculos:vs,creado:today()},clienteId)}
+    let maxN=S.estimaciones.reduce((a,e)=>Math.max(a,parseInt(String(e.numero||"").replace(/\D/g,""))||1000),1000);
+    for(const e of P.e){const id=e.id||uid();const prev=byId("estimaciones",id);
+      const items=(e.items||[]).map(i=>({desc:String(i.desc||""),cant:num(i.cant)||1,precio:num(i.precio)}));if(!items.length)continue;
+      await guardar("estimaciones",Object.assign({},prev||{},{numero:prev&&prev.numero?prev.numero:"C-"+(++maxN),clienteId,tipo:e.tipo||"Otro",vehiculo:String(e.vehiculo||""),items,descuento:num(e.descuento),validez:String(e.validez||CF().validez+" días"),fecha:prev&&prev.fecha?prev.fecha:today(),estado:prev&&prev.estado?prev.estado:"borrador",notas:String(e.notas||"")}),id)}
+    TAB="lista";location.hash="lista";toast(P.e.length===1?"Cotización agregada":P.e.length+" cotizaciones agregadas");render()}
+  catch(x){console.error(x);toast("No se pudieron agregar las cotizaciones.")}}
 try{const qc=new URLSearchParams(location.search).get("cliente");if(qc){W=nuevaW();W.clienteId=qc;guardarBorrador();history.replaceState(null,"",location.pathname+"#nueva")}}catch(e){}
 
 const misTrabajos=()=>(S.cot&&Array.isArray(S.cot.misTrabajos))?S.cot.misTrabajos:[];
@@ -691,10 +703,10 @@ window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(VIEW
 
 // ---------- datos ----------
 let renderT=null;const later=()=>{clearTimeout(renderT);renderT=setTimeout(()=>{const a=document.activeElement;if($("#ov")||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){later();return}render()},120)};
-function start(){const cols=["servicios","citas","clientes","estimaciones","membresias"];let pend=cols.length+3;const done=()=>{if(--pend<=0&&!S.ok){S.ok=true;if(TAB==="ver"&&!VER)TAB="lista";render()}};
+function start(){const cols=["servicios","citas","clientes","estimaciones","membresias"];let pend=cols.length+3;const done=()=>{if(--pend<=0&&!S.ok){S.ok=true;if(TAB==="ver"&&!VER)TAB="lista";render();if(IMPORTAR)importarCots()}};
   cols.forEach(c=>{let first=true;onSnapshot(collection(fs,c),snap=>{S[c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));if(first){first=false;done()}else later()},err=>{console.error(err);if(first){first=false;done()}})});
   [["negocio","negocio"],["numeros","ncfg"],["cotizador","cot"]].forEach(([d,k])=>{let f1=true;onSnapshot(doc(fs,"ajustes",d),s=>{S[k]=s.exists()?s.data():{};if(f1){f1=false;done()}else later()},()=>{if(f1){f1=false;done()}})});
-  setTimeout(()=>{if(!S.ok){S.ok=true;render()}},4000)}
+  setTimeout(()=>{if(!S.ok){S.ok=true;render();if(IMPORTAR)importarCots()}},4000)}
 function login(err){$("#app").innerHTML='<div class="login"><form id="lg"><div class="logo">AutoLuxuries<br><span style="font-size:15px;opacity:.7;letter-spacing:.15em">COTIZADOR</span></div><p style="opacity:.75;margin:0 0 6px">Entra con el mismo correo y contraseña de tu app de la compañía.</p><input id="lg_e" type="email" autocomplete="username" placeholder="Correo" required><input id="lg_p" type="password" autocomplete="current-password" placeholder="Contraseña" required>'+(err?'<p style="color:#f08080;margin:0">'+esc(err)+'</p>':"")+'<button id="lg_btn" type="submit">Entrar</button></form></div>';
   $("#lg").addEventListener("submit",async e=>{e.preventDefault();try{await setPersistence(auth,browserLocalPersistence)}catch(x){}try{await signInWithEmailAndPassword(auth,$("#lg_e").value.trim(),$("#lg_p").value)}catch(x){login("Correo o contraseña incorrectos.")}})}
 onAuthStateChanged(auth,u=>{if(u){$("#app").innerHTML='<div class="login"><div class="logo">Abriendo tu cotizador…</div></div>';start()}else login()});
