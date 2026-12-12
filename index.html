@@ -394,7 +394,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { PRODUCTOS_DEF, usoKits, estadoDeDireccion } from "./cotizador/costos.js?v=20261203a";
 import { CLUB, precioSocio, precioCliente } from "./cotizador/club.js?v=20261203a";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection as fsCol, doc as fsDoc, setDoc, deleteDoc, onSnapshot as fsSnap, query as fsQuery, where as fsWhere } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection as fsCol, doc as fsDoc, setDoc, deleteDoc, onSnapshot as fsSnap, query as fsQuery, where as fsWhere, getDoc as fsGet } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCLgJjUAdf6x4s4niznjfWdLb-YRb0hoho",
   authDomain: "autoluxuries.firebaseapp.com",
@@ -1012,9 +1012,10 @@ function reciboPDF(c,lang){const es=lang==="es",n=negocio(),cli=byId("clientes",
   y-=50;T(50,y,L.thx,13,true);y-=16;T(50,y,L.q+(n.telefono||"360-859-6559"),10,false,true);
   return hacerPDF(ops)}
 // PDF de varias páginas (el reporte del mes puede ser largo)
-function hacerPDFpaginas(pages){const objs=[];const add=x=>{objs.push(x);return objs.length};
+function hacerPDFpaginas(pages,img){const objs=[];const add=x=>{objs.push(x);return objs.length};
   add("<< /Type /Catalog /Pages 2 0 R >>");add("");add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-  const kids=pages.map(ops=>{const c=ops.join("\n");const ci=add("<< /Length "+c.length+" >>\nstream\n"+c+"\nendstream");return add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+ci+" 0 R >>")});
+  const imN=img?add("<< /Type /XObject /Subtype /Image /Width "+img.w+" /Height "+img.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+img.bin.length+" >>\nstream\n"+img.bin+"\nendstream"):0;
+  const kids=pages.map((ops,pi)=>{const c=ops.join("\n");const ci=add("<< /Length "+c.length+" >>\nstream\n"+c+"\nendstream");return add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>"+(img&&img.page===pi?" /XObject << /Im1 "+imN+" 0 R >>":"")+" >> /Contents "+ci+" 0 R >>")});
   objs[1]="<< /Type /Pages /Kids ["+kids.map(k=>k+" 0 R").join(" ")+"] /Count "+kids.length+" >>";
   let out="%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";const offs=[];objs.forEach((o,i)=>{offs.push(out.length);out+=(i+1)+" 0 obj\n"+o+"\nendobj\n"});
   const x=out.length;out+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+offs.map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+x+"\n%%EOF";
@@ -1255,6 +1256,75 @@ async function compartirRevision(id){const c=byId("citas",id);if(!c||!c.revision
   const files=lista.map((f,i)=>dataToFile(f.data,i===0?"revision-autoluxuries.jpg":"revision-foto-"+i+".jpg"));
   if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(e){}return}
   const a=document.createElement("a");a.href=lista[0].data;a.download="revision-autoluxuries.jpg";document.body.appendChild(a);a.click();a.remove()}
+
+// ---------- firma electrónica de los términos del Club ----------
+const CLUB_TERMS_VER="2026-12-01";
+const CLUB_TERMS={
+ en:{t:"AutoLuxuries Club – Terms and Conditions",intro:"The AutoLuxuries Club costs $99 per vehicle per year ($69 for a second vehicle in the same household). These rules apply to every Club membership:",acepto:"I have read and agree to the AutoLuxuries Club terms and conditions, and I agree to sign electronically.",firma:"Signed by",fecha:"Date",veh:"Vehicle",vig:"Valid",r:[
+ "One vehicle per membership. A second vehicle in the same household pays $69 a year.",
+ "The membership is a single payment, valid for 12 months from the purchase date, and does not renew automatically.",
+ "Members get $35 off every Full, Interior and Exterior Detail and 15% off add-ons.",
+ "Paint correction, ceramic coating, fabric protection, boats, RVs and quoted jobs are charged at regular prices.",
+ "Extra charges for heavy soiling, pet hair or stains still apply, with the member discount. We always confirm them before we begin.",
+ "Member prices can't be combined with other discounts or promotions. We apply whichever gives you the better price.",
+ "The membership can't be transferred to another person. It can be moved once to a vehicle that replaces the original.",
+ "Members get priority when choosing open appointment times. This does not guarantee same-day service.",
+ "Member prices are locked for the 12 months of the membership.",
+ "Cancellations with less than 24 hours' notice and no-shows may be charged our regular cancellation fee.",
+ "You can get a full refund within 14 days of purchase if you have not used a member price. After a member price is used, the membership is non-refundable.",
+ "Silver, Gold and Platinum monthly plans already include member pricing; those members don't need the Club.",
+ "Prices are before applicable taxes.",
+ "Changes to these rules don't affect active memberships until they expire."]},
+ es:{t:"Club AutoLuxuries – Términos y condiciones",intro:"El Club AutoLuxuries cuesta $99 por vehículo al año ($69 el segundo vehículo de la misma casa). Estas reglas aplican a toda membresía del Club:",acepto:"Leí y acepto los términos y condiciones del Club AutoLuxuries, y acepto firmar de forma electrónica.",firma:"Firmado por",fecha:"Fecha",veh:"Vehículo",vig:"Vigencia",r:[
+ "Un vehículo por membresía. El segundo vehículo de la misma casa paga $69 al año.",
+ "La membresía es un solo pago, vale 12 meses desde la fecha de compra y no se renueva sola.",
+ "Los socios pagan $35 menos en cada Full, Interior y Exterior Detail y 15% menos en extras.",
+ "Paint correction, ceramic coating, protección de tela, botes, RV y trabajos cotizados van a precio normal.",
+ "Los cargos extra por mucha suciedad, pelo de mascota o manchas se cobran igual, con el descuento de socio. Siempre se confirman antes de empezar.",
+ "El precio de socio no se junta con otros descuentos o promociones. Se aplica el que le dé mejor precio.",
+ "La membresía no se pasa a otra persona. Se puede cambiar una vez a un vehículo que reemplace al original.",
+ "Los socios tienen prioridad para escoger horarios libres. No garantiza servicio el mismo día.",
+ "El precio de socio queda congelado durante los 12 meses de la membresía.",
+ "Las cancelaciones con menos de 24 horas de aviso o si no está, pueden cobrarse con la cuota de cancelación normal.",
+ "Reembolso completo dentro de los 14 días de la compra si no ha usado un precio de socio. Después de usar un precio de socio, no hay reembolso.",
+ "Los planes mensuales Silver, Gold y Platinum ya incluyen el precio de socio; esos socios no necesitan el Club.",
+ "Los precios son antes de impuestos.",
+ "Los cambios a estas reglas no afectan las membresías activas hasta que venzan."]}};
+let CLUB_LANG="en";
+const fechaClub=(s,l)=>{try{return new Date(s+"T12:00:00").toLocaleDateString(l==="es"?"es-US":"en-US",{day:"numeric",month:"long",year:"numeric"})}catch(e){return s}};
+function formFirmaClub(cid,lang){const c=byId("clientes",cid);if(!c)return;if(lang)CLUB_LANG=lang;const T=CLUB_TERMS[CLUB_LANG],m=memActiva(cid);
+  const b='<input type="hidden" name="cid" value="'+cid+'"><div class="seg" style="display:flex;gap:6px;margin-bottom:8px"><button type="button" class="btn sm'+(CLUB_LANG==="en"?" dark":"")+'" data-act="clubLang" data-id="'+cid+'|en">English</button><button type="button" class="btn sm'+(CLUB_LANG==="es"?" dark":"")+'" data-act="clubLang" data-id="'+cid+'|es">Español</button></div>'+
+   '<div style="height:38vh;flex:0 0 auto;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff"><b>'+esc(T.t)+'</b><p class="note" style="margin:6px 0">'+esc(T.intro)+'</p><ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.45">'+T.r.map(x=>'<li style="margin-bottom:4px">'+esc(x)+'</li>').join("")+'</ol></div>'+
+   (m?'<p class="note">'+esc(T.vig)+': '+esc(fechaClub(m.inicio,CLUB_LANG))+' – '+esc(fechaClub(m.proxCobro,CLUB_LANG))+'</p>':'')+
+   '<div class="f"><label for="cf_veh">'+esc(T.veh)+'</label><input id="cf_veh" name="vehiculo" value="'+esc((c.vehiculos&&c.vehiculos[0]&&c.vehiculos[0].desc)||"")+'"></div>'+
+   '<label style="display:flex;gap:10px;align-items:flex-start;font-weight:600;margin-top:10px"><input type="checkbox" name="acepto" style="width:22px;height:22px;flex:0 0 22px"> '+esc(T.acepto)+'</label>'+
+   '<div class="f"><label for="rv_nom">'+(CLUB_LANG==="en"?"Full name":"Nombre completo")+'</label><input id="rv_nom" name="nombre" value="'+esc(c.nombre||"")+'"></div><canvas class="firma" id="rv_canvas" aria-label="Firma"></canvas><div class="btns"><button type="button" class="btn sm" data-act="firmaBorrar">'+(CLUB_LANG==="en"?"Clear signature":"Borrar firma")+'</button></div>';
+  openSheet(CLUB_LANG==="en"?"Club terms":"Términos del Club",b,'<button type="button" class="btn" data-act="verCliente" data-id="'+cid+'">Volver</button><button type="submit" class="btn pri">'+(CLUB_LANG==="en"?"Sign":"Firmar")+'</button>',"clubfirma");initFirma()}
+async function submitClubFirma(f){const o=fd(f),cid=o.cid,c=byId("clientes",cid);if(!c)return;const en=CLUB_LANG==="en";
+  if(!f.acepto.checked)return toast(en?"Check the box to accept the terms.":"Marca la casilla para aceptar los términos.");
+  if(!o.nombre)return toast(en?"Write the full name.":"Escribe el nombre completo.");
+  if(!firmaHay)return toast(en?"Please sign in the box.":"Firma en el recuadro, por favor.");
+  const data=$("#rv_canvas").toDataURL("image/jpeg",.7),ts=Date.now();
+  const fotoId=await save("fotos",{citaId:"club-"+cid,clienteId:cid,tipo:"firmaClub",data,fecha:today(),creado:ts});
+  const m=memActiva(cid);
+  const firma={nombre:o.nombre,vehiculo:o.vehiculo||"",idioma:CLUB_LANG,version:CLUB_TERMS_VER,ts,fechaTxt:new Date(ts).toLocaleString(en?"en-US":"es-US",{day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"}),fotoId,inicio:m?m.inicio:"",vence:m?m.proxCobro:""};
+  await save("clientes",Object.assign({},c,{clubFirma:firma}));toast(en?"Signed. Thank you!":"Firmado. ¡Gracias!");closeSheet();setTimeout(()=>verCliente(cid),500)}
+async function clubFirmaPDF(cid){const c=byId("clientes",cid);const fi=c&&c.clubFirma;if(!fi)return;const T=CLUB_TERMS[fi.idioma||"en"],n=negocio();
+  let img=null;try{const s=await fsGet(fsDoc(fs,"fotos",fi.fotoId));if(s.exists())img=s.data().data}catch(e){}
+  const pages=[];let ops=[];pages.push(ops);let y=742;
+  const T_=(x,yy,t,sz,b)=>ops.push("0.04 0.04 0.04 rg BT /"+(b?"F2":"F1")+" "+sz+" Tf "+x+" "+yy.toFixed(1)+" Td ("+pdfStr(t)+") Tj ET");
+  const wrap=(t,w,sz)=>{const out=[];let l="";String(t).split(" ").forEach(p=>{const tt=l?l+" "+p:p;if(anchoTxt(tt,sz)>w&&l){out.push(l);l=p}else l=tt});if(l)out.push(l);return out};
+  const para=(t,sz,b,ind)=>{wrap(t,532-(ind||0),sz).forEach(l=>{if(y<70){ops=[];pages.push(ops);y=742}T_(40+(ind||0),y,l,sz,b);y-=sz+4})};
+  para(n.nombre||"AutoLuxuries Auto Detailing",15,true);y-=4;para(T.t,13,true);y-=6;para(T.intro,10.5);y-=4;
+  T.r.forEach((r,i)=>{const ls=wrap(r,512,10.5);ls.forEach((l,j)=>{if(y<70){ops=[];pages.push(ops);y=742}if(j===0)T_(40,y,(i+1)+".",10.5);T_(60,y,l,10.5);y-=14.5});y-=2});
+  y-=8;if(y<230){ops=[];pages.push(ops);y=742}
+  para(T.acepto,10.5,true);y-=6;
+  [[T.firma,fi.nombre],[T.veh,fi.vehiculo],[T.fecha,fi.fechaTxt],[T.vig,fi.inicio?fechaClub(fi.inicio,fi.idioma)+" – "+fechaClub(fi.vence,fi.idioma):""],["Terms version",fi.version]].forEach(([k,v])=>{if(v){T_(40,y,k+":",10.5,true);T_(150,y,v,10.5);y-=15}});
+  let imgObj=null;if(img){const bin=atob(img.split(",")[1]);const ii=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=img});
+    if(ii){const dh=90,dw=Math.min(300,ii.width*(dh/ii.height));y-=dh+6;imgObj={bin,w:ii.width,h:ii.height,page:pages.length-1};ops.push("q "+dw.toFixed(1)+" 0 0 "+dh+" 40 "+y.toFixed(1)+" cm /Im1 Do Q");ops.push("0.6 0.6 0.6 RG 0.6 w 40 "+(y-4).toFixed(1)+" m 340 "+(y-4).toFixed(1)+" l S")}}
+  const bytes=hacerPDFpaginas(pages,imgObj);const name="Club-Terms-"+(fi.nombre||"cliente").replace(/[^A-Za-z0-9]+/g,"-")+".pdf";const file=new File([bytes],name,{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:T.t})}catch(e){}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 // gastos y millas
 const CAT_GASTO=["Químicos y productos","Gasolina","Equipo y herramientas","Mantenimiento del vehículo","Publicidad","Seguro","Teléfono e internet","Licencias y permisos","Otro"];
 let finMes=null;
@@ -1377,6 +1447,7 @@ function verCliente(id){
   const m=memActiva(id);
   let b='<div class="kv">'+(c.telefono?'<div><span>Teléfono</span><span><a class="tel" href="tel:'+esc(c.telefono.replace(/[^0-9+]/g,""))+'">'+esc(c.telefono)+'</a></span></div>':"")+(c.email?'<div><span>Email</span><span>'+esc(c.email)+'</span></div>':"")+(c.direccion?'<div><span>Dirección</span><span>'+mapLink(c.direccion)+'</span></div>':"")+'<div><span>Total pagado</span><span>'+money(total)+'</span></div><div><span>Debe</span><span style="color:'+(saldo>0?"var(--warn)":"inherit")+'">'+money(saldo)+'</span></div>'+(m?'<div><span>'+(num(m.incluidos)>0?"Membresía":"Club")+'</span><span>'+esc(m.planNombre)+(num(m.incluidos)>0?' · '+num(m.usados)+'/'+num(m.incluidos):' · hasta '+esc(fDate(m.proxCobro,{day:"numeric",month:"short",year:"numeric"})))+'</span></div>':"")+'</div>';
   if(m)b+='<div class="clubtag">★ Socio: paga precio de socio en Full, Interior, Exterior y extras</div>';
+  if(c.clubFirma)b+='<p class="note" style="margin:8px 0 0">✓ Términos del Club firmados el '+esc(fDate(new Date(c.clubFirma.ts).toISOString().slice(0,10),{day:"numeric",month:"short",year:"numeric"}))+' · <a href="#" data-act="clubPdf" data-id="'+id+'">Ver PDF</a></p>';
   else b+='<div class="clubbox"><div><b>'+CLUB.nombre+'</b><span>'+money(CLUB.cuota)+' al año · $'+CLUB.menos+' menos en cada Full, Interior y Exterior'+(clienteDeSiempre(id)&&today()<CLUB.gracia?' · hoy paga su precio de siempre hasta el 1 de marzo':"")+'</span></div><button type="button" class="btn sm pri" data-act="unirClub" data-id="'+id+'">Unir al Club</button></div>';
   if(c.vehiculos&&c.vehiculos.length)b+='<div class="section"><h2>Vehículos</h2><div class="kv">'+c.vehiculos.map(v=>'<div><span>'+esc(v.tipo)+'</span><span>'+esc(v.desc)+'</span></div>').join("")+'</div></div>';
   if(c.notas)b+='<div class="section"><h2>Notas</h2><p style="margin:0;white-space:pre-wrap">'+esc(c.notas)+'</p></div>';
@@ -1629,7 +1700,8 @@ async function submitMem(f){
   const o=fd(f); if(!o.clienteId)return toast("Elige un cliente."); const p=byId("planes",o.planId); if(!p)return toast("Elige un plan.");
   const prev=o.id?byId("membresias",o.id):null; const meses=(FREQ[p.frecuencia]||["",1])[1];
   const rec={id:o.id||undefined,clienteId:o.clienteId,planId:p.id,planNombre:p.nombre,precio:num(p.precio),frecuencia:p.frecuencia,incluidos:num(p.incluidos),usados:prev?num(o.usados):0,inicio:o.inicio||today(),proxCobro:prev?(o.proxCobro||prev.proxCobro):addMonths(o.inicio||today(),meses),estado:o.estado};
-  try{const nid=await save("membresias",prev?Object.assign({},prev,rec):rec);if(!prev&&o.cobrarYa)await save("pagos",{clienteId:o.clienteId,memId:nid,monto:num(p.precio),fecha:o.inicio||today(),metodo:o.metodo,concepto:"Membresía "+p.nombre});closeSheet();toast("Membresía guardada")}catch(e){}
+  try{const nid=await save("membresias",prev?Object.assign({},prev,rec):rec);if(!prev&&o.cobrarYa)await save("pagos",{clienteId:o.clienteId,memId:nid,monto:num(p.precio),fecha:o.inicio||today(),metodo:o.metodo,concepto:"Membresía "+p.nombre});closeSheet();toast("Membresía guardada");
+    if(!prev&&num(p.incluidos)===0&&!(byId("clientes",o.clienteId)||{}).clubFirma)setTimeout(()=>formFirmaClub(o.clienteId,"en"),500)}catch(e){}
 }
 function verMem(id){
   const m=byId("membresias",id); if(!m)return closeSheet();
@@ -1795,6 +1867,7 @@ const ACT={
   cancelMsgEn:id=>copyText(msgCancel(byId("citas",id),"en")),cancelMsgEs:id=>copyText(msgCancel(byId("citas",id),"es")),
   reactivar:async id=>{const c=byId("citas",id);if(await askConfirm("¿Volver a poner esta cita como programada?","Sí, reactivar")){const n=Object.assign({},c,{estado:"programada"});delete n.motivoCancel;delete n.notaCancel;delete n.canceladaEn;await save("citas",n);toast("Cita reactivada");verCita(id)}},
   acciones:()=>acciones(),
+  firmarClub:id=>formFirmaClub(id,"en"),clubLang:ref=>{const [id,l]=ref.split("|");formFirmaClub(id,l)},clubPdf:id=>clubFirmaPDF(id),
   unirClub:id=>{if(!byId("planes","club")){asegurarClub();toast("Preparando el Club, intenta en un momento");return}formMem(null,{clienteId:id,planId:"club"})},
   reporteMes:m=>bajarReporteMes(m),
   sinEstado:m=>{const L=resumenMes(S.pagos.filter(p=>mesKey(p.fecha)===m)).sinL;openSheet("Pagos sin dirección",'<p class="note" style="margin:0 0 10px">No sé si estos trabajos fueron en Washington u Oregon. Agrega la dirección (con ciudad o código postal) a la cita o al cliente y se acomodan solos.</p><div class="list">'+L.map(p=>{const c=p.citaId?byId("citas",p.citaId):null;return '<button type="button" class="row" data-act="'+(c?"verCita":"verCliente")+'" data-id="'+(c?c.id:p.clienteId)+'"><div class="main"><span class="t">'+esc(cliNombre(p.clienteId))+'</span><span class="s">'+esc(fDate(p.fecha))+' · '+(c?"abrir la cita":"abrir el cliente")+'</span></div><div class="r"><b>'+money(num(p.monto)+num(p.propina))+'</b></div></button>'}).join("")+'</div>')},
@@ -1876,7 +1949,7 @@ const CHG={citaTotChg:()=>citaTot(),
   pagoCli:el=>{const cs=S.citas.filter(c=>c.clienteId===el.value&&c.estado!=="cancelada").sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));$("#pa_cita").innerHTML='<option value="">Ninguna</option>'+opt(cs.map(c=>[c.id,fDate(c.fecha,{day:"numeric",month:"short"})+" · "+(c.servicio||"Servicio")+(saldoCita(c)>0?" · debe "+money(saldoCita(c)):"")]))},
   itemDesc:el=>{const s=S.servicios.find(x=>x.nombre===el.value);const p=el.parentElement.querySelector('[name="iprecio"]');if(s&&num(s.precio)&&!p.value){p.value=s.precio;estTot()}}
 };
-const SUB={disp:async f=>{const o=fd(f);await saveAjustes(Object.assign({},S.ajustes,{maxPorDia:num(o.maxPorDia),durDefault:num(o.durDefault)||3}));toast("Guardado. Tu página ya muestra los horarios nuevos.")},cliente:submitCliente,cita:submitCita,campana:submitCampana,deposito:submitDeposito,tiempo:submitTiempo,cancelar:submitCancelar,solcancel:submitSolCancel,revision:submitRevision,gasto:submitGasto,millas:submitMillas,extras:async f=>{const o=fd(f);await saveAjustes(Object.assign({},S.ajustes,{resenaUrl:o.resenaUrl||"",diasVolver:num(o.diasVolver)||60,pagoHora:num(o.pagoHora)||25,depositoMonto:num(o.depositoMonto)||50,depositoDesde:num(o.depositoDesde)||250,tarifaMilla:num(o.tarifaMilla)||"",baseDir:o.baseDir||""}));toast("Guardado")},pago:submitPago,est:submitEst,serv:submitServ,plan:submitPlan,mem:submitMem,renovar:submitRenovar,
+const SUB={disp:async f=>{const o=fd(f);await saveAjustes(Object.assign({},S.ajustes,{maxPorDia:num(o.maxPorDia),durDefault:num(o.durDefault)||3}));toast("Guardado. Tu página ya muestra los horarios nuevos.")},cliente:submitCliente,cita:submitCita,campana:submitCampana,deposito:submitDeposito,tiempo:submitTiempo,cancelar:submitCancelar,solcancel:submitSolCancel,revision:submitRevision,clubfirma:submitClubFirma,gasto:submitGasto,millas:submitMillas,extras:async f=>{const o=fd(f);await saveAjustes(Object.assign({},S.ajustes,{resenaUrl:o.resenaUrl||"",diasVolver:num(o.diasVolver)||60,pagoHora:num(o.pagoHora)||25,depositoMonto:num(o.depositoMonto)||50,depositoDesde:num(o.depositoDesde)||250,tarifaMilla:num(o.tarifaMilla)||"",baseDir:o.baseDir||""}));toast("Guardado")},pago:submitPago,est:submitEst,serv:submitServ,plan:submitPlan,mem:submitMem,renovar:submitRenovar,
   ajustes:async f=>{const o=fd(f);try{await saveAjustes(Object.assign({},S.ajustes,{nombre:o.nombre||"AutoLuxuries Auto Detailing",telefono:o.telefono,cobro:o.cobro,firma:o.firma,dueno:(o.dueno||"").trim(),ofertaSeg:num(o.ofertaSeg)}));toast("Ajustes guardados")}catch(e){}}};
 
 document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el)return;const fn=ACT[el.dataset.act];if(fn){if(el.dataset.act!=="ovclose")e.preventDefault();fn(el.dataset.id,el,e)}});
