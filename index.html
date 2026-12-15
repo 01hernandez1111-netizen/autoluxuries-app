@@ -470,7 +470,7 @@ function startData(){
       if(col==="citas")programarSync();
     },err=>{mode=err&&err.code==="permission-denied"?"permiso":"error";ultimoError=col+": "+((err&&err.code)||"")+" "+((err&&err.message)||"").slice(0,120);clearTimeout(timer);render()}));
   });
-  setTimeout(migrarMoho,4000);setTimeout(agregarNuevos,5000);setTimeout(migrarDescWeb,7000);setTimeout(migrarCatalogo,9000);setTimeout(asegurarClub,10000);
+  setTimeout(migrarMoho,4000);setTimeout(agregarNuevos,5000);setTimeout(migrarDescWeb,7000);setTimeout(migrarCatalogo,9000);setTimeout(asegurarClub,10000);setTimeout(servicioEspecial,11000);
   unsubs.push(fsSnap(fsDoc(fs,"ajustes","cotizador"),s=>{S.cot=s.exists()?s.data():{};S.cotOk=true;render()},()=>{}));
   unsubs.push(fsSnap(fsDoc(fs,"ajustes","negocio"),s=>{S.ajustes=s.exists()?s.data():{};render();programarSync()},()=>{}));
   unsubs.push(fsSnap(fsCol(fs,"ocupado"),s=>{ocupadoActual={};s.docs.forEach(d=>ocupadoActual[d.id]=d.data());programarSync()},()=>{}));
@@ -598,6 +598,9 @@ function clubAhorro(items,cid){if(esSocio(cid))return 0;return items.reduce((a,x
 async function asegurarClub(){try{if(!S.planes)return;const want=[["club",CLUB.nombre,CLUB.cuota],["club2",CLUB.nombre+" – 2º vehículo",CLUB.cuota2]];
   for(const [id,nombre,precio] of want){if(byId("planes",id))continue;await setDoc(fsDoc(fs,"planes",id),{nombre,precio,frecuencia:"anual",incluidos:0,club:true,descripcion:"Precio de socio por 12 meses: $"+CLUB.menos+" menos en Full, Interior y Exterior, y "+CLUB.pctExtras+"% menos en extras. Precio congelado y prioridad para agendar.",actualizado:Date.now()})}}catch(e){}}
 // lista única (dic 2026): actualiza cada servicio oficial y oculta todo lo que no está en la lista (nombres repetidos o viejos)
+// servicio especial para una sola cita (dic 2026): se borra desde Servicios cuando ya no haga falta
+async function servicioEspecial(){try{if(S.ajustes&&S.ajustes.servSeat95)return;if(!byId("servicios","esp-seat-carpet"))await setDoc(fsDoc(fs,"servicios","esp-seat-carpet"),{nombre:"Single Seat & Carpet Extraction",precio:95,categoria:"Otro",desde:false,activo:true,especial:true,duracion:"",descripcion:"Deep cleaning for one seat and the carpet area around it. We vacuum, pre-treat stains, shampoo and hot-water extract the seat and the carpet underneath and in front of it, then dry it as much as possible on site. This removes everyday dirt, spills and odors from that area. Some old or set-in stains may lighten but not come out completely; we'll let you know before we start. Allow a few hours for the area to dry completely.",actualizado:Date.now()});
+  await saveAjustes(Object.assign({},S.ajustes,{servSeat95:true}))}catch(e){}}
 async function migrarCatalogo(){try{if(num(S.ajustes&&S.ajustes.catWeb)>=6)return;const ids=new Set();for(const [k,n,p,c,desde,d] of CATALOGO_WEB){const id="web-"+k,sv=byId("servicios",id);ids.add(id);
   if(!sv){await setDoc(fsDoc(fs,"servicios",id),{nombre:n,precio:p,categoria:c,desde:desde,descripcion:d,duracion:"",activo:true,actualizado:Date.now()});continue}
   if(sv.nombre!==n||num(sv.precio)!==p||sv.categoria!==c||!!sv.desde!==desde||sv.descripcion!==d||sv.activo===false)await setDoc(fsDoc(fs,"servicios",id),{nombre:n,precio:p,categoria:c,desde:desde,descripcion:d,activo:true,actualizado:Date.now()},{merge:true})}
