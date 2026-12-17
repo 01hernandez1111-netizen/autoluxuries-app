@@ -290,7 +290,7 @@ function porServicio(r){const out={};
   S.citas.filter(c=>c.estado==="completada"&&enR(r,c.fecha)&&!c.usaMembresia).forEach(c=>{const it=itemsOf(c),base=it.reduce((a,x)=>a+num(x.precio),0)||1,k=num(c.precio)/base,cc=costoCita(c),n=it.length;
     it.forEach(x=>{const nm=x.servicio||"Otro",cs=cfgServ(nm);const o=out[nm]=out[nm]||{n:0,cobrado:0,costo:0,horas:0};o.n++;o.cobrado+=num(x.precio)*k;o.costo+=cs.costo+(cc.millasCosto+cc.herr)/n;o.horas+=num(c.horasReales)?num(c.horasReales)/n:(cs.horas||3/n)})});
   return Object.entries(out).map(([k,v])=>Object.assign({nombre:k,gan:v.cobrado-v.costo,porHora:(v.cobrado-v.costo)/(v.horas||1)},v)).sort((a,b)=>b.gan-a.gan)}
-function saldoCita(c){if(c.usaMembresia)return 0;return num(c.precio)-S.pagos.filter(p=>p.citaId===c.id).reduce((a,p)=>a+num(p.monto),0)}
+function saldoCita(c){if(c.usaMembresia)return 0;return num(c.precio)-num(c.regalo&&c.regalo.monto)-S.pagos.filter(p=>p.citaId===c.id).reduce((a,p)=>a+num(p.monto),0)}
 // trimestres del IRS para pagos estimados
 function trimestres(y){return [
   {n:1,a:y+"-01-01",b:y+"-03-31",vence:y+"-04-15"},{n:2,a:y+"-04-01",b:y+"-05-31",vence:y+"-06-15"},

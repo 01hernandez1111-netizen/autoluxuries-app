@@ -435,7 +435,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 const byId=(col,id)=>S[col].find(x=>x.id===id);
 const cliNombre=id=>{const c=byId("clientes",id);return c?c.nombre:"Sin cliente"};
 function pagadoCita(id){return S.pagos.filter(p=>p.citaId===id).reduce((a,p)=>a+num(p.monto),0)}
-function saldoCita(c){if(c.estado!=="completada")return 0;return Math.max(0,num(c.precio)-pagadoCita(c.id))}
+function saldoCita(c){if(c.estado!=="completada")return 0;return Math.max(0,num(c.precio)-pagadoCita(c.id)-num(c.regalo&&c.regalo.monto))}
 function memActiva(cid){return S.membresias.find(m=>m.clienteId===cid&&m.estado==="activa")}
 function mesKey(s){return (s||"").slice(0,7)}
 function negocio(){return Object.assign({nombre:"AutoLuxuries Auto Detailing",telefono:"",cobro:"",firma:"¡Gracias por su preferencia!"},S.ajustes||{})}
@@ -668,7 +668,7 @@ const I={
  user:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/></svg>'
 };
 const TABS=[["inicio","Inicio","home"],["citas","Citas","cal"],["clientes","Clientes","users"],["cobros","Cobros","cash"],["mas","Más","more"]];
-const SUBVIEWS={galeria:"mas",buscar:"inicio",verificaciones:"mas",solicitudes:"inicio",estimaciones:"mas",membresias:"mas",servicios:"mas",ajustes:"mas",volver:"inicio",finanzas:"mas",guia:"mas",campanas:"mas",campana:"mas"};
+const SUBVIEWS={regalos:"mas",galeria:"mas",buscar:"inicio",verificaciones:"mas",solicitudes:"inicio",estimaciones:"mas",membresias:"mas",servicios:"mas",ajustes:"mas",volver:"inicio",finanzas:"mas",guia:"mas",campanas:"mas",campana:"mas"};
 
 function route(){const h=(location.hash||"").replace("#","");return h||"inicio"}
 function go(v){if(location.hash!=="#"+v)location.hash=v;else render();window.scrollTo(0,0)}
@@ -678,7 +678,7 @@ window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0)});
 function render(){
   const v=route(); const tab=SUBVIEWS[v]||v;
   $("#tabs").innerHTML=TABS.map(([k,l,i])=>'<button type="button" data-act="go" data-id="'+k+'" class="'+(tab===k?"on":"")+'">'+I[i]+'<span>'+l+'</span></button>').join("");
-  const views={galeria:vGaleria,buscar:vBuscar,verificaciones:vVerificaciones,solicitudes:vSolicitudes,inicio:vInicio,citas:vCitas,clientes:vClientes,cobros:vCobros,mas:vMas,estimaciones:vEstimaciones,membresias:vMembresias,servicios:vServicios,ajustes:vAjustes,volver:vVolver,finanzas:vFinanzas,guia:vGuia,campanas:vCampanas,campana:vCampana};
+  const views={regalos:vRegalos,galeria:vGaleria,buscar:vBuscar,verificaciones:vVerificaciones,solicitudes:vSolicitudes,inicio:vInicio,citas:vCitas,clientes:vClientes,cobros:vCobros,mas:vMas,estimaciones:vEstimaciones,membresias:vMembresias,servicios:vServicios,ajustes:vAjustes,volver:vVolver,finanzas:vFinanzas,guia:vGuia,campanas:vCampanas,campana:vCampana};
   let banner="";
   if(mode==="lento")banner='<div class="banner">Sin conexión por ahora. Puedes seguir trabajando: lo que guardes se sube solo cuando vuelva la señal.</div>';
   else if(mode==="permiso")banner='<div class="banner">Firebase no da permiso para ver tus datos. Revisa que las reglas de Firestore estén publicadas con tu correo. Entraste como: '+esc((auth.currentUser&&auth.currentUser.email)||"?")+'<br><small>'+esc(ultimoError)+'</small></div>';
@@ -865,7 +865,7 @@ function vMas(){
   const mk=mesKey(today());const gan=S.pagos.filter(p=>mesKey(p.fecha)===mk).reduce((a,p)=>a+num(p.monto),0)-S.gastos.filter(x=>mesKey(x.fecha)===mk).reduce((a,x)=>a+num(x.monto),0);
   return '<div class="section"><h1>Más</h1></div>'+
    g("Clientes",item("solicitudes","cal","Solicitudes","Citas pedidas desde tu sitio web",nSol)+item("verificaciones","star","Planes de trabajo","Verificación de conductores y flotillas",nVer)+item("volver","users","Clientes para volver",clientesVolver().length+" por avisar")+item("campanas","users","Campañas","Promociones por mensaje"))+
-   g("Ventas",app("cotizador/#lista","doc","Cotizaciones",abiertas+" abierta"+(abiertas===1?"":"s")+" · en AL Cotizador")+item("membresias","star","Membresías",act+" activa"+(act===1?"":"s"))+item("servicios","cash","Servicios y precios",S.servicios.length+" servicios")+item("guia","doc","Guía de servicios","Qué incluye cada uno y cuándo cobrar extra"))+
+   g("Ventas",app("cotizador/#lista","doc","Cotizaciones",abiertas+" abierta"+(abiertas===1?"":"s")+" · en AL Cotizador")+item("regalos","star","Certificados de regalo","Véndelos para regalar en fechas especiales")+item("membresias","star","Membresías",act+" activa"+(act===1?"":"s"))+item("servicios","cash","Servicios y precios",S.servicios.length+" servicios")+item("guia","doc","Guía de servicios","Qué incluye cada uno y cuándo cobrar extra"))+
    g("Fotos",item("galeria","camera","Antes y después","Tus trabajos para redes y para Google"))+
    g("Tus otras apps",app("cotizador/","doc","AL Cotizador","Revisa el auto y da precios con ganancia real")+app("numeros/","cash","AL Números","Gastos, ganancias e impuestos · este mes "+money(gan)))+
    g("Cuenta",item("ajustes","more","Ajustes del negocio","Cómo te pagan, respaldo y cuenta"));
@@ -1339,6 +1339,75 @@ async function clubFirmaPDF(cid){const c=byId("clientes",cid);const fi=c&&c.club
   const bytes=hacerPDFpaginas(pages,imgObj);const name="Club-Terms-"+(fi.nombre||"cliente").replace(/[^A-Za-z0-9]+/g,"-")+".pdf";const file=new File([bytes],name,{type:"application/pdf"});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:T.t})}catch(e){}return}
   const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+
+// ---------- certificados de regalo ----------
+let REG=null,regUnsub=null;
+function cargarRegalos(){if(regUnsub)return;regUnsub=fsSnap(fsCol(fs,"regalos"),snap=>{REG=snap.docs.map(d=>Object.assign({id:d.id},d.data()));if(route()==="regalos")render()},e=>handleErr(e))}
+const regSaldo=r=>Math.max(0,Math.round((num(r.valor)-(r.usos||[]).reduce((a,u)=>a+num(u.monto),0))*100)/100);
+function nuevoCodigo(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c;do{c="AL-";for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)]}while((REG||[]).some(r=>r.codigo===c));return c}
+function vRegalos(){cargarRegalos();
+  let h='<div class="section"><h2><span style="font-size:22px">Certificados de regalo</span><button type="button" class="btn sm pri" data-act="newRegalo">+ Nuevo</button></h2><p class="note" style="margin:0">Véndelos para regalar: un servicio o una cantidad. El cobro cuenta como ingreso el día que lo vendes, y cuando el cliente lo usa se descuenta de su cita.</p></div>';
+  if(!REG)return h+'<div class="empty">Cargando…</div>';
+  const act=REG.filter(r=>regSaldo(r)>0).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")),us=REG.filter(r=>regSaldo(r)<=0).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+  const pend=act.reduce((a,r)=>a+regSaldo(r),0);
+  if(act.length)h+='<div class="tiles"><div class="tile gold"><span class="k">Por usar</span><span class="v">'+money(pend)+'</span><span class="s" style="font-size:12px">'+act.length+' certificado'+(act.length>1?"s":"")+'</span></div></div>';
+  const row=r=>'<button type="button" class="row" data-act="verRegalo" data-id="'+r.id+'"><div class="main"><span class="t">'+esc(r.codigo)+' · '+esc(r.para||"—")+'</span><span class="s">'+esc(r.tipo==="servicio"?r.servicio:"Valor "+money(r.valor))+' · '+esc(fDate(r.fecha))+'</span></div><div class="r"><b>'+money(regSaldo(r))+'</b>'+(regSaldo(r)<=0?'<span class="pill p-mut">Usado</span>':'')+'</div></button>';
+  h+='<div class="section"><h2>Activos</h2>'+(act.length?'<div class="list">'+act.map(row).join("")+'</div>':'<div class="empty">No hay certificados activos. Toca “+ Nuevo” para vender uno.</div>')+'</div>';
+  if(us.length)h+='<div class="section"><h2>Usados</h2><div class="list">'+us.map(row).join("")+'</div></div>';
+  return h}
+function formRegalo(){cargarRegalos();
+  const servs=servActivos().filter(s=>num(s.precio)>0&&!s.desde).sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||""));
+  openSheet("Nuevo certificado",
+   '<div class="f"><label for="rg_t">Qué regala</label><select id="rg_t" name="tipo" data-chg="regTipo"><option value="servicio">Un servicio</option><option value="monto">Una cantidad en dinero</option></select></div>'+
+   '<div class="f" id="rg_sw"><label for="rg_s">Servicio</label><select id="rg_s" name="servicio" data-chg="regServ">'+opt(servs.map(s=>[s.nombre,s.nombre+" · "+money(s.precio)]),"")+'</select></div>'+
+   '<div class="f"><label for="rg_v">Valor del certificado</label><input id="rg_v" name="valor" inputmode="decimal" placeholder="0.00" value="'+(servs[0]?num(servs[0].precio):"")+'"></div>'+
+   '<div class="g2"><div class="f"><label for="rg_p">Para (quien lo recibe)</label><input id="rg_p" name="para" placeholder="Ej. María López"></div><div class="f"><label for="rg_d">De (quien lo regala)</label><input id="rg_d" name="de" placeholder="Ej. Juan"></div></div>'+
+   '<div class="f"><label for="rg_c">Cliente que lo compra (opcional)</label><select id="rg_c" name="clienteId"><option value="">Ninguno</option>'+clienteOpts("").replace('<option value="__nuevo">+ Cliente nuevo</option>',"").replace(/<option value="">[^<]*<\/option>/,"")+'</select></div>'+
+   '<div class="f"><label for="rg_m">Mensaje (opcional, en inglés o español)</label><input id="rg_m" name="mensaje" maxlength="90" placeholder="Ej. Merry Christmas!"></div>'+
+   '<div class="g2"><div class="f"><label for="rg_c2">Cobrado</label><input id="rg_c2" name="cobrado" inputmode="decimal" placeholder="Igual al valor"></div><div class="f"><label for="rg_mt">Cómo pagó</label><select id="rg_mt" name="metodo">'+opt(["Zelle","Efectivo","Tarjeta","Venmo","Cash App","Otro"],"Zelle")+'</select></div></div>'+
+   '<p class="note">El cobro se registra como pago de hoy. Los certificados no vencen: en Washington la ley no permite que los certificados de regalo vendidos tengan vencimiento.</p>',
+   '<button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn pri">Crear certificado</button>',"regalo")}
+async function submitRegalo(f){const o=fd(f);const valor=Math.round(num(o.valor)*100)/100;if(!valor)return toast("Escribe el valor del certificado.");if(!o.para)return toast("Escribe para quién es.");
+  if(o.tipo==="servicio"&&!o.servicio)return toast("Elige el servicio.");
+  const cobrado=o.cobrado===""?valor:Math.round(num(o.cobrado)*100)/100,codigo=nuevoCodigo();
+  const r={codigo,tipo:o.tipo,servicio:o.tipo==="servicio"?o.servicio:"",valor,para:o.para.trim(),de:(o.de||"").trim(),mensaje:(o.mensaje||"").trim(),clienteId:o.clienteId||"",cobrado,metodo:o.metodo,fecha:today(),usos:[],creado:Date.now()};
+  try{const id=await save("regalos",r);if(cobrado>0)await save("pagos",{clienteId:o.clienteId||"",monto:cobrado,propina:0,fecha:today(),metodo:o.metodo,concepto:"Certificado de regalo "+codigo,regaloId:id});
+    closeSheet();toast("Certificado "+codigo+" creado");setTimeout(()=>verRegalo(id,Object.assign({id},r)),300)}catch(e){}}
+function verRegalo(id,tmp){const r=(REG||[]).find(x=>x.id===id)||tmp;if(!r)return;const s=regSaldo(r);
+  const usos=(r.usos||[]).map(u=>'<div><span>Usado '+esc(fDate(u.fecha))+(u.citaId&&byId("citas",u.citaId)?' · '+esc(cliNombre(byId("citas",u.citaId).clienteId)):'')+'</span><span>-'+money(u.monto)+'</span></div>').join("");
+  openSheet("Certificado "+r.codigo,'<div class="kv"><div><span>Para</span><span>'+esc(r.para||"—")+'</span></div>'+(r.de?'<div><span>De</span><span>'+esc(r.de)+'</span></div>':"")+'<div><span>Regalo</span><span>'+esc(r.tipo==="servicio"?r.servicio:"Valor de "+money(r.valor))+'</span></div><div><span>Valor</span><span>'+money(r.valor)+'</span></div><div><span>Vendido</span><span>'+esc(fDate(r.fecha,{day:"numeric",month:"long",year:"numeric"}))+(num(r.cobrado)?" · "+money(r.cobrado)+" "+esc(r.metodo||""):"")+'</span></div>'+usos+'<div><span><b>Saldo</b></span><span><b style="color:'+(s>0?"var(--ok)":"var(--muted)")+'">'+money(s)+'</b></span></div></div>'+(r.mensaje?'<p class="note">Mensaje: “'+esc(r.mensaje)+'”</p>':""),
+   '<button type="button" class="btn danger" data-act="delRegalo" data-id="'+r.id+'">Borrar</button>'+(s>0?'<button type="button" class="btn" data-act="usarRegalo" data-id="'+r.id+'">Usar en cita</button>':'')+'<button type="button" class="btn pri" data-act="regaloImg" data-id="'+r.id+'">Compartir</button>')}
+function usarRegalo(id){const r=(REG||[]).find(x=>x.id===id);if(!r)return;const s=regSaldo(r);
+  const cs=S.citas.filter(c=>c.estado!=="cancelada"&&!c.regalo&&(c.estado==="programada"||saldoCita(c)>0)).sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||""));
+  if(!cs.length)return toast("Primero crea la cita del cliente y luego usa el certificado.");
+  openSheet("Usar "+r.codigo,'<input type="hidden" name="rid" value="'+r.id+'"><p class="note" style="margin-top:0">Saldo disponible: <b>'+money(s)+'</b>. Se descuenta del total de la cita y el cliente solo paga la diferencia.</p><div class="f"><label for="ur_c">Cita</label><select id="ur_c" name="citaId">'+opt(cs.map(c=>[c.id,fDate(c.fecha,{day:"numeric",month:"short"})+" · "+cliNombre(c.clienteId)+" · "+(c.servicio||"Servicio")+" · "+money(c.precio)]),"")+'</select></div><div class="f"><label for="ur_m">Cantidad a usar (vacío = lo más posible)</label><input id="ur_m" name="monto" inputmode="decimal" placeholder="Hasta '+money(s)+'"></div>',
+   '<button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn pri">Aplicar a la cita</button>',"usarregalo")}
+async function submitUsarRegalo(f){const o=fd(f);const r=(REG||[]).find(x=>x.id===o.rid),c=byId("citas",o.citaId);if(!r||!c)return;
+  const s=regSaldo(r),falta=Math.max(0,num(c.precio)-pagadoCita(c.id));const m=Math.round(Math.min(s,o.monto===""?falta:num(o.monto),falta)*100)/100;if(m<=0)return toast("Esa cita ya está pagada.");
+  try{await save("regalos",Object.assign({},r,{usos:(r.usos||[]).concat([{fecha:today(),citaId:c.id,monto:m}])}));
+    await save("citas",Object.assign({},c,{regalo:{id:r.id,codigo:r.codigo,monto:m}}));
+    closeSheet();toast("Listo: "+money(m)+" del certificado "+r.codigo);setTimeout(()=>verCita(c.id),300)}catch(e){}}
+async function quitarRegalo(citaId){const c=byId("citas",citaId);if(!c||!c.regalo)return;cargarRegalos();const r=(REG||[]).find(x=>x.id===c.regalo.id);
+  try{if(r){const usos=(r.usos||[]).slice();const i=usos.findIndex(u=>u.citaId===citaId);if(i>=0)usos.splice(i,1);await save("regalos",Object.assign({},r,{usos}))}
+    const n=Object.assign({},c);delete n.regalo;await save("citas",n);toast("Certificado quitado de la cita");setTimeout(()=>verCita(citaId),300)}catch(e){}}
+async function regaloImg(id){const r=(REG||[]).find(x=>x.id===id);if(!r)return;const n=negocio();
+  try{await document.fonts.load('700 80px "Archivo"')}catch(e){}
+  const W=1800,H=1100,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+  g.fillStyle="#0a0a0a";g.fillRect(0,0,W,H);g.strokeStyle="#c9a95c";g.lineWidth=4;g.strokeRect(40,40,W-80,H-80);g.lineWidth=1.5;g.strokeRect(58,58,W-116,H-116);
+  const F=(w,s)=>w+" "+s+'px "Archivo", "Helvetica Neue", Arial, sans-serif';
+  g.textAlign="center";g.fillStyle="#c9a95c";g.font=F(600,34);g.fillText("A U T O L U X U R I E S   A U T O   D E T A I L I N G",W/2,170);
+  g.fillStyle="#ffffff";g.font=F(800,128);g.fillText("Gift Certificate",W/2,330);
+  g.fillStyle="#c9a95c";g.fillRect(W/2-90,370,180,4);
+  g.fillStyle="#ffffff";g.font=F(700,76);const val=r.tipo==="servicio"?r.servicio:"$"+num(r.valor).toLocaleString("en-US",{minimumFractionDigits:num(r.valor)%1?2:0});
+  let vs=76;while(g.measureText(val).width>W-260&&vs>40){vs-=4;g.font=F(700,vs)}g.fillText(val,W/2,500);
+  g.font=F(500,44);g.fillStyle="#d8d8d8";g.fillText("To: "+(r.para||""),W/2,620);if(r.de)g.fillText("From: "+r.de,W/2,690);
+  if(r.mensaje){g.font="italic "+F(400,38);g.fillStyle="#bdbdbd";g.fillText("“"+r.mensaje+"”",W/2,r.de?770:750)}
+  g.strokeStyle="#c9a95c";g.lineWidth=2;g.strokeRect(W/2-230,820,460,92);g.fillStyle="#c9a95c";g.font=F(700,52);g.fillText(r.codigo,W/2,885);
+  g.fillStyle="#bdbdbd";g.font=F(500,30);g.fillText("Mobile detailing in Vancouver, WA & Portland, OR · No expiration · Not redeemable for cash",W/2,975);
+  g.fillStyle="#ffffff";g.font=F(600,32);g.fillText("Book: text "+(n.telefono||"360-859-6559")+" · autoluxydetail.com",W/2,1025);
+  const blob=await new Promise(res=>cv.toBlob(res,"image/png"));const file=new File([blob],"Gift-Certificate-"+r.codigo+".png",{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Gift Certificate "+r.codigo})}catch(e){}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove()}
 // gastos y millas
 const CAT_GASTO=["Químicos y productos","Gasolina","Equipo y herramientas","Mantenimiento del vehículo","Publicidad","Seguro","Teléfono e internet","Licencias y permisos","Otro"];
 let finMes=null;
@@ -1599,7 +1668,7 @@ function verCita(id){
   const c=byId("citas",id); if(!c)return closeSheet();
   const cli=byId("clientes",c.clienteId)||{}, pag=pagadoCita(id), saldo=saldoCita(c);
   const pagos=S.pagos.filter(p=>p.citaId===id);
-  let b='<div class="kv"><div><span>Cliente</span><span>'+esc(cli.nombre||"—")+'</span></div>'+(cli.telefono?'<div><span>Teléfono</span><span><a class="tel" href="tel:'+esc(cli.telefono.replace(/[^0-9+]/g,""))+'">'+esc(cli.telefono)+'</a></span></div>':"")+'<div><span>Fecha</span><span>'+esc(fDate(c.fecha,{weekday:"long",day:"numeric",month:"long"}))+(c.hora?", "+esc(fHora(c.hora)):"")+'</span></div>'+(itemsOf(c).length>1?itemsOf(c).map((x,i)=>'<div><span>Vehículo '+(i+1)+'</span><span style="text-align:right">'+esc(x.vehiculo||x.tipo||"—")+'<br><small style="color:var(--muted)">'+esc(x.servicio||"—")+' · '+money(x.precio)+'</small></span></div>').join(""):'<div><span>Servicio</span><span>'+esc(c.servicio||"—")+'</span></div><div><span>'+esc(c.tipo||"Vehículo")+'</span><span>'+esc(c.vehiculo||"—")+'</span></div>')+(c.direccion?'<div><span>Dirección</span><span>'+mapLink(c.direccion)+'</span></div>':"")+'<div><span>Precio</span><span>'+(c.usaMembresia?"Membresía":money(num(c.descuento)?c.precioBase:c.precio))+'</span></div>'+(num(c.descuento)&&!c.usaMembresia?'<div><span>Descuento</span><span>-'+esc(descTxt(c))+'</span></div><div><span>Total</span><span>'+money(c.precio)+'</span></div>':"")+'<div><span>Pagado</span><span>'+money(pag)+'</span></div>'+(c.estado==="completada"?'<div><span>Debe</span><span style="color:'+(saldo>0?"var(--warn)":"var(--ok)")+'">'+money(saldo)+'</span></div>':"")+'</div>';
+  let b='<div class="kv"><div><span>Cliente</span><span>'+esc(cli.nombre||"—")+'</span></div>'+(cli.telefono?'<div><span>Teléfono</span><span><a class="tel" href="tel:'+esc(cli.telefono.replace(/[^0-9+]/g,""))+'">'+esc(cli.telefono)+'</a></span></div>':"")+'<div><span>Fecha</span><span>'+esc(fDate(c.fecha,{weekday:"long",day:"numeric",month:"long"}))+(c.hora?", "+esc(fHora(c.hora)):"")+'</span></div>'+(itemsOf(c).length>1?itemsOf(c).map((x,i)=>'<div><span>Vehículo '+(i+1)+'</span><span style="text-align:right">'+esc(x.vehiculo||x.tipo||"—")+'<br><small style="color:var(--muted)">'+esc(x.servicio||"—")+' · '+money(x.precio)+'</small></span></div>').join(""):'<div><span>Servicio</span><span>'+esc(c.servicio||"—")+'</span></div><div><span>'+esc(c.tipo||"Vehículo")+'</span><span>'+esc(c.vehiculo||"—")+'</span></div>')+(c.direccion?'<div><span>Dirección</span><span>'+mapLink(c.direccion)+'</span></div>':"")+'<div><span>Precio</span><span>'+(c.usaMembresia?"Membresía":money(num(c.descuento)?c.precioBase:c.precio))+'</span></div>'+(num(c.descuento)&&!c.usaMembresia?'<div><span>Descuento</span><span>-'+esc(descTxt(c))+'</span></div><div><span>Total</span><span>'+money(c.precio)+'</span></div>':"")+'<div><span>Pagado</span><span>'+money(pag)+'</span></div>'+(c.regalo?'<div><span>Certificado '+esc(c.regalo.codigo)+' <a href="#" data-act="quitarRegalo" data-id="'+id+'" style="font-size:13px">quitar</a></span><span style="color:var(--ok)">-'+money(c.regalo.monto)+'</span></div>':"")+(c.estado==="completada"?'<div><span>Debe</span><span style="color:'+(saldo>0?"var(--warn)":"var(--ok)")+'">'+money(saldo)+'</span></div>':"")+'</div>';
   if(c.notas)b+='<p class="note" style="margin:0;white-space:pre-wrap;color:var(--ink)"><b>Notas:</b> '+esc(c.notas)+'</p>';
   const hero=heroPaso(c);
   if(hero){b='<p class="hero-who"><b>'+esc(cli.nombre||"Cliente")+'</b> · '+esc(fDate(c.fecha,{weekday:"short",day:"numeric",month:"short"}))+(c.hora?", "+esc(fHora(c.hora)):"")+'</p>'+hero+b;b+='<details class="todo"><summary>Todos los botones y secciones</summary><div class="todo-in">'}
@@ -1881,6 +1950,7 @@ const ACT={
   cancelMsgEn:id=>copyText(msgCancel(byId("citas",id),"en")),cancelMsgEs:id=>copyText(msgCancel(byId("citas",id),"es")),
   reactivar:async id=>{const c=byId("citas",id);if(await askConfirm("¿Volver a poner esta cita como programada?","Sí, reactivar")){const n=Object.assign({},c,{estado:"programada"});delete n.motivoCancel;delete n.notaCancel;delete n.canceladaEn;await save("citas",n);toast("Cita reactivada");verCita(id)}},
   acciones:()=>acciones(),
+  newRegalo:()=>formRegalo(),verRegalo:id=>verRegalo(id),usarRegalo:id=>usarRegalo(id),regaloImg:id=>regaloImg(id),quitarRegalo:id=>quitarRegalo(id),delRegalo:async id=>{const r=(REG||[]).find(x=>x.id===id);if(!r)return;if((r.usos||[]).length)return toast("Ya se usó: no se puede borrar.");if(!await askConfirm("¿Borrar el certificado "+r.codigo+"? También se borra su pago en Cobros.","Borrar"))return;try{const p=S.pagos.find(x=>x.regaloId===id);if(p)await removeDoc("pagos",p.id);await removeDoc("regalos",id);closeSheet();toast("Certificado borrado")}catch(e){}},
   firmarClub:id=>formFirmaClub(id,"en"),clubLang:ref=>{const [id,l]=ref.split("|");formFirmaClub(id,l)},clubPdf:id=>clubFirmaPDF(id),
   unirClub:id=>{if(!byId("planes","club")){asegurarClub();toast("Preparando el Club, intenta en un momento");return}formMem(null,{clienteId:id,planId:"club"})},
   reporteMes:m=>bajarReporteMes(m),
@@ -1953,7 +2023,9 @@ const ACT={
 };
 function estTot(){const f=document.querySelector('form[data-form="est"]');if(!f)return;const t=$("#es_total");if(t)t.textContent=money(estTotal({items:readItems(f),descuento:num(f.descuento.value)}))}
 function citaTot(){const f=document.querySelector('form[data-form="cita"]');if(!f)return;f.querySelectorAll("#cvs .cvrow").forEach(r=>{const ps=[...r.querySelectorAll('[name="cvprecio"]')];const sub=r.querySelector(".cvsub");if(sub)sub.textContent=ps.length>1?"Subtotal "+money(ps.reduce((a,i)=>a+num(i.value),0)):""});const base=[...f.querySelectorAll('[name="cvprecio"]')].reduce((a,i)=>a+num(i.value),0);const t=$("#ci_total");if(t)t.textContent=money(totalCita(base,f.descuento.value,f.descTipo.value))}
-const CHG={citaTotChg:()=>citaTot(),
+const CHG={
+  regTipo:el=>{const sv=el.value==="servicio";$("#rg_sw").style.display=sv?"":"none";if(sv)CHG.regServ($("#rg_s"));else{$("#rg_v").value="";$("#rg_v").focus()}},
+  regServ:el=>{const s=servActivos().find(x=>x.nombre===el.value);if(s)$("#rg_v").value=num(s.precio)},citaTotChg:()=>citaTot(),
   cpGrupo:el=>{const f=el.form;$("#cp_cnt").textContent=clientesGrupo(f.grupo.value,f.excluirCita.checked).length+" clientes con teléfono"},
   cpPlantilla:el=>{const p=PLANTILLAS[el.value];if(!p)return;const f=el.form;f.en.value=p.en;f.es.value=p.es},
   millasCita:el=>{$("#mi_map").innerHTML=el.value?mapsDist(el.value):""},
@@ -1963,7 +2035,7 @@ const CHG={citaTotChg:()=>citaTot(),
   pagoCli:el=>{const cs=S.citas.filter(c=>c.clienteId===el.value&&c.estado!=="cancelada").sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));$("#pa_cita").innerHTML='<option value="">Ninguna</option>'+opt(cs.map(c=>[c.id,fDate(c.fecha,{day:"numeric",month:"short"})+" · "+(c.servicio||"Servicio")+(saldoCita(c)>0?" · debe "+money(saldoCita(c)):"")]))},
   itemDesc:el=>{const s=S.servicios.find(x=>x.nombre===el.value);const p=el.parentElement.querySelector('[name="iprecio"]');if(s&&num(s.precio)&&!p.value){p.value=s.precio;estTot()}}
 };
-const SUB={disp:async f=>{const o=fd(f);await saveAjustes(Object.assign({},S.ajustes,{maxPorDia:num(o.maxPorDia),durDefault:num(o.durDefault)||3}));toast("Guardado. Tu página ya muestra los horarios nuevos.")},cliente:submitCliente,cita:submitCita,campana:submitCampana,deposito:submitDeposito,tiempo:submitTiempo,cancelar:submitCancelar,solcancel:submitSolCancel,revision:submitRevision,clubfirma:submitClubFirma,gasto:submitGasto,millas:submitMillas,extras:async f=>{const o=fd(f);await saveAjustes(Object.assign({},S.ajustes,{resenaUrl:o.resenaUrl||"",diasVolver:num(o.diasVolver)||60,pagoHora:num(o.pagoHora)||25,depositoMonto:num(o.depositoMonto)||50,depositoDesde:num(o.depositoDesde)||250,tarifaMilla:num(o.tarifaMilla)||"",baseDir:o.baseDir||""}));toast("Guardado")},pago:submitPago,est:submitEst,serv:submitServ,plan:submitPlan,mem:submitMem,renovar:submitRenovar,
+const SUB={disp:async f=>{const o=fd(f);await saveAjustes(Object.assign({},S.ajustes,{maxPorDia:num(o.maxPorDia),durDefault:num(o.durDefault)||3}));toast("Guardado. Tu página ya muestra los horarios nuevos.")},cliente:submitCliente,cita:submitCita,campana:submitCampana,deposito:submitDeposito,tiempo:submitTiempo,cancelar:submitCancelar,solcancel:submitSolCancel,revision:submitRevision,clubfirma:submitClubFirma,regalo:submitRegalo,usarregalo:submitUsarRegalo,gasto:submitGasto,millas:submitMillas,extras:async f=>{const o=fd(f);await saveAjustes(Object.assign({},S.ajustes,{resenaUrl:o.resenaUrl||"",diasVolver:num(o.diasVolver)||60,pagoHora:num(o.pagoHora)||25,depositoMonto:num(o.depositoMonto)||50,depositoDesde:num(o.depositoDesde)||250,tarifaMilla:num(o.tarifaMilla)||"",baseDir:o.baseDir||""}));toast("Guardado")},pago:submitPago,est:submitEst,serv:submitServ,plan:submitPlan,mem:submitMem,renovar:submitRenovar,
   ajustes:async f=>{const o=fd(f);try{await saveAjustes(Object.assign({},S.ajustes,{nombre:o.nombre||"AutoLuxuries Auto Detailing",telefono:o.telefono,cobro:o.cobro,firma:o.firma,dueno:(o.dueno||"").trim(),ofertaSeg:num(o.ofertaSeg)}));toast("Ajustes guardados")}catch(e){}}};
 
 document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el)return;const fn=ACT[el.dataset.act];if(fn){if(el.dataset.act!=="ovclose")e.preventDefault();fn(el.dataset.id,el,e)}});
