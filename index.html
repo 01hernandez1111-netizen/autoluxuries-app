@@ -1595,8 +1595,9 @@ async function submitCita(f){
     const nid=await save("citas",recFull);
     await contarMembresia(nid,recFull);
     if(o.estId){const e=byId("estimaciones",o.estId);if(e&&e.estado!=="aceptada")await save("estimaciones",Object.assign({},e,{estado:"aceptada"}))}
-    if(o.solId){const sl=byId("solicitudes",o.solId);if(sl)await save("solicitudes",Object.assign({},sl,{estado:"aceptada",citaId:nid,clienteId}))}
+    let memSol=null;if(o.solId){const sl=byId("solicitudes",o.solId);if(sl){await save("solicitudes",Object.assign({},sl,{estado:"aceptada",citaId:nid,clienteId}));if(sl.tipo==="Membresía")memSol=sl}}
     closeSheet();toast("Cita guardada");
+    if(memSol&&byId("planes","medida")){const pr=num(String((String(memSol.servicio||"").match(/\$([\d,]+)/)||[])[1]||"").replace(/,/g,""));setTimeout(()=>{formMem(null,{clienteId,planId:"medida",precio:pr||""});toast("Ahora inscríbelo en su membresía")},600)}
   }catch(e){}
 }
 async function contarMembresia(id,c){
