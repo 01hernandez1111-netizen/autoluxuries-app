@@ -596,6 +596,7 @@ function precioInfo(nombre,cid){const sv=S.servicios.find(x=>x.nombre===nombre),
 function precioPara(nombre,cid){const x=precioInfo(nombre,cid);return x.precio?x.precio:""}
 function clubAhorro(items,cid){if(esSocio(cid))return 0;return items.reduce((a,x)=>{const k=keyDeNombre(x.servicio),sv=S.servicios.find(y=>y.nombre===x.servicio),n=sv?num(sv.precio):0,ps=k?precioSocio(k,n):null;return a+(ps!=null?Math.max(0,num(x.precio)-ps):0)},0)}
 async function asegurarClub(){try{if(!S.planes)return;const want=[["club",CLUB.nombre,CLUB.cuota],["club2",CLUB.nombre+" – 2º vehículo",CLUB.cuota2]];
+  if(!byId("planes","medida"))await setDoc(fsDoc(fs,"planes","medida"),{nombre:"Membresía a la medida (sitio web)",precio:0,frecuencia:"mensual",incluidos:2,descripcion:"La arma el cliente en tu sitio: autos, visitas y extras. Escribe su precio al mes al inscribirlo.",actualizado:Date.now()});
   for(const [id,nombre,precio] of want){if(byId("planes",id))continue;await setDoc(fsDoc(fs,"planes",id),{nombre,precio,frecuencia:"anual",incluidos:0,club:true,descripcion:"Precio de socio por 12 meses: $"+CLUB.menos+" menos en Full, Interior y Exterior, y "+CLUB.pctExtras+"% menos en extras. Precio congelado y prioridad para agendar.",actualizado:Date.now()})}}catch(e){}}
 // lista única (dic 2026): actualiza cada servicio oficial y oculta todo lo que no está en la lista (nombres repetidos o viejos)
 // servicio especial para una sola cita (dic 2026): se borra desde Servicios cuando ya no haga falta
@@ -1272,7 +1273,7 @@ async function compartirRevision(id){const c=byId("citas",id);if(!c||!c.revision
   const a=document.createElement("a");a.href=lista[0].data;a.download="revision-autoluxuries.jpg";document.body.appendChild(a);a.click();a.remove()}
 
 // ---------- firma electrónica de los términos del Club ----------
-const CLUB_TERMS_VER="2026-12-01";
+const CLUB_TERMS_VER="2026-12-17";
 const CLUB_TERMS={
  en:{t:"AutoLuxuries Club – Terms and Conditions",intro:"The AutoLuxuries Club costs $99 per vehicle per year ($69 for a second vehicle in the same household). These rules apply to every Club membership:",acepto:"I have read and agree to the AutoLuxuries Club terms and conditions, and I agree to sign electronically.",firma:"Signed by",fecha:"Date",veh:"Vehicle",vig:"Valid",r:[
  "One vehicle per membership. A second vehicle in the same household pays $69 a year.",
@@ -1286,7 +1287,7 @@ const CLUB_TERMS={
  "Member prices are locked for the 12 months of the membership.",
  "Cancellations with less than 24 hours' notice and no-shows may be charged our regular cancellation fee.",
  "You can get a full refund within 14 days of purchase if you have not used a member price. After a member price is used, the membership is non-refundable.",
- "Silver, Gold and Platinum monthly plans already include member pricing; those members don't need the Club.",
+ "Monthly maintenance members already get member pricing on Full, Interior and Exterior details, so they don't need the Club.",
  "Prices are before applicable taxes.",
  "Changes to these rules don't affect active memberships until they expire."]},
  es:{t:"Club AutoLuxuries – Términos y condiciones",intro:"El Club AutoLuxuries cuesta $99 por vehículo al año ($69 el segundo vehículo de la misma casa). Estas reglas aplican a toda membresía del Club:",acepto:"Leí y acepto los términos y condiciones del Club AutoLuxuries, y acepto firmar de forma electrónica.",firma:"Firmado por",fecha:"Fecha",veh:"Vehículo",vig:"Vigencia",r:[
@@ -1301,7 +1302,7 @@ const CLUB_TERMS={
  "El precio de socio queda congelado durante los 12 meses de la membresía.",
  "Las cancelaciones con menos de 24 horas de aviso o si no está, pueden cobrarse con la cuota de cancelación normal.",
  "Reembolso completo dentro de los 14 días de la compra si no ha usado un precio de socio. Después de usar un precio de socio, no hay reembolso.",
- "Los planes mensuales Silver, Gold y Platinum ya incluyen el precio de socio; esos socios no necesitan el Club.",
+ "Los socios de una membresía mensual de mantenimiento ya tienen precio de socio en Full, Interior y Exterior, así que no necesitan el Club.",
  "Los precios son antes de impuestos.",
  "Los cambios a estas reglas no afectan las membresías activas hasta que venzan."]}};
 let CLUB_LANG="en";
@@ -1776,14 +1777,15 @@ async function submitPlan(f){const o=fd(f);if(!o.nombre)return toast("Ponle nomb
 function formMem(id,pre){
   if(!S.planes.length&&!id){toast("Primero crea un plan.");return formPlan()}
   const m=id?byId("membresias",id):Object.assign({inicio:today(),estado:"activa",usados:0},pre||{});
-  openSheet(id?"Editar membresía":"Inscribir cliente",'<input type="hidden" name="id" value="'+esc(id||"")+'"><div class="f"><label for="me_cli">Cliente</label><select id="me_cli" name="clienteId">'+clienteOpts(m.clienteId).replace('<option value="__nuevo">+ Cliente nuevo</option>',"")+'</select></div><div class="f"><label for="me_pl">Plan</label><select id="me_pl" name="planId">'+opt(S.planes.map(p=>[p.id,p.nombre+" · "+money(p.precio)+" "+(FREQ[p.frecuencia]||[""])[0].toLowerCase()]),m.planId)+'</select></div><div class="g2"><div class="f"><label for="me_i">Inicio</label><input id="me_i" name="inicio" type="date" value="'+esc(m.inicio)+'"></div><div class="f"><label for="me_e">Estado</label><select id="me_e" name="estado">'+opt([["activa","Activa"],["pausada","Pausada"],["cancelada","Cancelada"]],m.estado)+'</select></div></div>'+(id?'<div class="g2"><div class="f"><label for="me_u">Servicios usados este periodo</label><input id="me_u" name="usados" inputmode="numeric" value="'+esc(m.usados)+'"></div><div class="f"><label for="me_px">Próximo cobro</label><input id="me_px" name="proxCobro" type="date" value="'+esc(m.proxCobro)+'"></div></div>':'<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="cobrarYa" checked> Registrar el primer pago ahora</label><div class="f"><label for="me_mt">Método del pago</label><select id="me_mt" name="metodo">'+opt(METODOS,"Zelle")+'</select></div>'),
+  openSheet(id?"Editar membresía":"Inscribir cliente",'<input type="hidden" name="id" value="'+esc(id||"")+'"><div class="f"><label for="me_cli">Cliente</label><select id="me_cli" name="clienteId">'+clienteOpts(m.clienteId).replace('<option value="__nuevo">+ Cliente nuevo</option>',"")+'</select></div><div class="f"><label for="me_pl">Plan</label><select id="me_pl" name="planId">'+opt(S.planes.map(p=>[p.id,p.nombre+" · "+money(p.precio)+" "+(FREQ[p.frecuencia]||[""])[0].toLowerCase()]),m.planId)+'</select></div><div class="f"><label for="me_pr">Precio por periodo</label><input id="me_pr" name="precio" inputmode="decimal" value="'+esc(m.precio||"")+'" placeholder="El precio del plan"></div><div class="g2"><div class="f"><label for="me_i">Inicio</label><input id="me_i" name="inicio" type="date" value="'+esc(m.inicio)+'"></div><div class="f"><label for="me_e">Estado</label><select id="me_e" name="estado">'+opt([["activa","Activa"],["pausada","Pausada"],["cancelada","Cancelada"]],m.estado)+'</select></div></div>'+(id?'<div class="g2"><div class="f"><label for="me_u">Servicios usados este periodo</label><input id="me_u" name="usados" inputmode="numeric" value="'+esc(m.usados)+'"></div><div class="f"><label for="me_px">Próximo cobro</label><input id="me_px" name="proxCobro" type="date" value="'+esc(m.proxCobro)+'"></div></div>':'<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="cobrarYa" checked> Registrar el primer pago ahora</label><div class="f"><label for="me_mt">Método del pago</label><select id="me_mt" name="metodo">'+opt(METODOS,"Zelle")+'</select></div>'),
    '<button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn pri">Guardar</button>',"mem");
 }
 async function submitMem(f){
   const o=fd(f); if(!o.clienteId)return toast("Elige un cliente."); const p=byId("planes",o.planId); if(!p)return toast("Elige un plan.");
   const prev=o.id?byId("membresias",o.id):null; const meses=(FREQ[p.frecuencia]||["",1])[1];
-  const rec={id:o.id||undefined,clienteId:o.clienteId,planId:p.id,planNombre:p.nombre,precio:num(p.precio),frecuencia:p.frecuencia,incluidos:num(p.incluidos),usados:prev?num(o.usados):0,inicio:o.inicio||today(),proxCobro:prev?(o.proxCobro||prev.proxCobro):addMonths(o.inicio||today(),meses),estado:o.estado};
-  try{const nid=await save("membresias",prev?Object.assign({},prev,rec):rec);if(!prev&&o.cobrarYa)await save("pagos",{clienteId:o.clienteId,memId:nid,monto:num(p.precio),fecha:o.inicio||today(),metodo:o.metodo,concepto:"Membresía "+p.nombre});closeSheet();toast("Membresía guardada");
+  const precio=num(o.precio)||num(p.precio);if(!precio&&p.id==="medida")return toast("Escribe el precio al mes que pagó el cliente.");
+  const rec={id:o.id||undefined,clienteId:o.clienteId,planId:p.id,planNombre:p.nombre,precio,frecuencia:p.frecuencia,incluidos:num(p.incluidos),usados:prev?num(o.usados):0,inicio:o.inicio||today(),proxCobro:prev?(o.proxCobro||prev.proxCobro):addMonths(o.inicio||today(),meses),estado:o.estado};
+  try{const nid=await save("membresias",prev?Object.assign({},prev,rec):rec);if(!prev&&o.cobrarYa)await save("pagos",{clienteId:o.clienteId,memId:nid,monto:precio,fecha:o.inicio||today(),metodo:o.metodo,concepto:"Membresía "+p.nombre});closeSheet();toast("Membresía guardada");
     if(!prev&&num(p.incluidos)===0&&!(byId("clientes",o.clienteId)||{}).clubFirma)setTimeout(()=>formFirmaClub(o.clienteId,"en"),500)}catch(e){}
 }
 function verMem(id){
