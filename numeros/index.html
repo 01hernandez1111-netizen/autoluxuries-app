@@ -337,7 +337,7 @@ function sheet(title,body,foot,form){closeSheet();const ov=document.createElemen
   ov.addEventListener("click",e=>{if(e.target===ov)closeSheet()});document.body.appendChild(ov)}
 function closeSheet(){const o=$("#ov");if(o)o.remove()}
 const opt=(arr,sel)=>arr.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return '<option value="'+esc(v)+'" '+(String(v)===String(sel)?"selected":"")+'>'+esc(l)+'</option>'}).join("");
-async function guardar(col,o,id){id=id||uid();const d=JSON.parse(JSON.stringify(o));await setDoc(doc(fs,col,id),d);return id}
+async function guardar(col,o,id){id=id||uid();const d=JSON.parse(JSON.stringify(o));setDoc(doc(fs,col,id),d).catch(e=>{console.error(e);toast("No se pudo guardar. Revisa tu internet e inténtalo otra vez.")});return id}
 
 // ---------- gastos ----------
 const CAT_GASTO=["Químicos y productos","Gasolina","Equipo y herramientas","Mantenimiento del vehículo","Publicidad","Seguro","Teléfono e internet","Licencias y permisos","Otro"];
@@ -356,7 +356,7 @@ function formGasto(id){const g=id?S.gastos.find(x=>x.id===id):{fecha:today(),cat
     (id?'<button type="button" class="btn danger" data-a="delGasto" data-v="'+id+'">Borrar</button>':'<button type="button" class="btn" data-a="close">Cancelar</button>')+'<button type="submit" class="btn pri">Guardar gasto</button>',"gasto");
   if(id)cargarRecibo(id)}
 async function subirReciboInput(input){const f=input.files[0];input.value="";if(!f)return;toast("Procesando foto…");try{RECIBO_NUEVO=await comprimir(f);$("#g_rec").innerHTML='<img class="recibo" src="'+RECIBO_NUEVO+'" alt="Recibo nuevo"><p class="note">Se guarda al tocar "Guardar gasto".</p>'}catch(e){toast("No se pudo leer la foto")}}
-async function submitGasto(f){const id=f.id.value;const o={monto:num(f.monto.value),fecha:f.fecha.value||today(),categoria:f.categoria.value,desc:f.desc.value.trim()};if(!o.monto)return toast("Escribe el monto.");
+async function submitGasto(f){if(f.dataset.enviando)return;const id=f.id.value;const o={monto:num(f.monto.value),fecha:f.fecha.value||today(),categoria:f.categoria.value,desc:f.desc.value.trim()};if(!o.monto)return toast("Escribe el monto.");f.dataset.enviando="1";
   const prev=id?S.gastos.find(x=>x.id===id)||{}:{};if(prev.fijoId){o.fijoId=prev.fijoId;o.mes=prev.mes}
   const gid=await guardar("gastos",Object.assign(o,RECIBO_NUEVO||prev.recibo?{recibo:true}:{}),id||undefined);
   if(RECIBO_NUEVO){const fid="recibo-"+gid;await guardar("fotos",{gastoId:gid,citaId:"",tipo:"recibo",data:RECIBO_NUEVO,fecha:o.fecha,creado:Date.now()},fid)}
