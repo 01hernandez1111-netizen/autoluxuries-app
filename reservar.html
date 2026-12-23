@@ -240,6 +240,7 @@ $("#bk").addEventListener("submit",async e=>{
   try{
     await addDoc(collection(db,"solicitudes"),d);
     try{await fetch(NTFY,{method:"POST",body:"Nueva solicitud: "+d.servicio+(xs.length?" + "+xs.length+" extra"+(xs.length>1?"s":""):"")+" - "+d.fecha+" "+d.hora+" ("+d.tipo+"). Abre tu app para verla.",headers:{"Title":"AutoLuxuries: nueva cita","Tags":"car","Priority":"high","Click":APP_URL}})}catch(_){}
+    fetch(NTFY,{method:"POST",body:"Nueva solicitud: "+d.servicio+" - "+d.fecha+" "+d.hora+". Abre tu app de Citas para verla.",headers:{"Title":"AutoLuxuries: nueva cita","Email":"autoluxu10@gmail.com"}}).catch(()=>{});
     $("#bk").classList.add("hidden");$("#done").classList.remove("hidden");
     $("#sum").textContent=d.servicio+(xs.length?" + "+xs.length+" extra"+(xs.length>1?"s":""):"")+" · "+d.fecha+" · "+fmt12(parseInt(d.hora));
     window.scrollTo(0,0);
