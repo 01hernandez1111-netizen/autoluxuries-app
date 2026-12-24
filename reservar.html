@@ -241,8 +241,8 @@ $("#bk").addEventListener("submit",async e=>{
     await addDoc(collection(db,"solicitudes"),d);
     const nq=q=>NTFY+"?"+new URLSearchParams(q).toString();
     const nmsg="Nueva solicitud: "+d.servicio+(xs.length?" + "+xs.length+" extra"+(xs.length>1?"s":""):"")+" - "+d.fecha+" "+d.hora+" ("+d.tipo+"). Abre tu app para verla.";
-    try{await fetch(nq({title:"AutoLuxuries: nueva cita",tags:"car",priority:"high",click:APP_URL}),{method:"POST",body:nmsg})}catch(_){}
-    fetch(nq({title:"AutoLuxuries: nueva cita",email:"autoluxu10@gmail.com"}),{method:"POST",body:nmsg}).catch(()=>{});
+    try{await fetch(nq({title:"AutoLuxuries: nueva cita",tags:"car",priority:"high",click:APP_URL}),{method:"POST",mode:"no-cors",body:nmsg})}catch(_){}
+    fetch(nq({title:"AutoLuxuries: nueva cita",email:"autoluxu10@gmail.com"}),{method:"POST",mode:"no-cors",body:nmsg}).catch(()=>{});
     $("#bk").classList.add("hidden");$("#done").classList.remove("hidden");
     $("#sum").textContent=d.servicio+(xs.length?" + "+xs.length+" extra"+(xs.length>1?"s":""):"")+" · "+d.fecha+" · "+fmt12(parseInt(d.hora));
     window.scrollTo(0,0);
